@@ -100,7 +100,7 @@ export default {
       return reply({ error: 'Not found' }, 404, site);
     } catch (e) {
       console.error(e.message);   // details stay in the server log
-      return reply({ error: "M-Pesa isn't responding right now. Try again in a moment." }, 502, site);
+      return reply({ error: "M-Pesa isn't responding right now. If a prompt still appears on your phone, decline it, then try again." }, 502, site);
     }
   }
 };

@@ -315,7 +315,7 @@
       timer = setTimeout(() => { const r = C.testCards.find(c => c.id === p.card).result; r === 'success' ? finish(order) : failPay(r); }, 1800);
       return;
     }
-    if (realPay()) { startRealPay(); return; }
+    if (order.real) { startRealPay(); return; }
     let left = 60;
     payView(`<h2 id="pay-title" tabindex="-1">Check your phone</h2><p>We sent an M-Pesa request to ${R.phone(p.phone)}. It ends in <span id="secs">60</span> seconds.</p>
       <div class="phone"><p class="phone-h">Simulated phone</p><p>Pay <strong>${amount}</strong> to Unda, order ${order.ref}?</p><button type="button" class="btn main" data-act="mpesa" data-r="ok">Approve payment</button><button type="button" class="btn quiet" data-act="mpesa" data-r="decline">Decline</button><button type="button" class="btn quiet" data-act="mpesa" data-r="funds">Pretend the balance is too low</button></div>
@@ -355,7 +355,7 @@
   $('#pay').addEventListener('cancel', e => { e.preventDefault(); if ($('.phone', e.target)) failPay('You closed the request before approving it. Nothing was charged.'); else if ($('[data-act="retry"]', e.target)) closePay(); });
 
   // Browsers can close a dialog on a second Escape without asking. Stop the payment if that happens.
-  $('#pay').addEventListener('close', () => { if (busy) { const real = realPay(); closePay(); toast(real ? 'Stopped waiting. Decline the prompt if it is still on your phone.' : 'Payment cancelled. Nothing was charged.'); } });
+  $('#pay').addEventListener('close', () => { if (busy) { const real = order.real; closePay(); toast(real ? 'Stopped waiting. Decline the prompt if it is still on your phone.' : 'Payment cancelled. Nothing was charged.'); } });
 
   function guide() {
     $('#guide').innerHTML = `<h2 id="guide-title" tabindex="-1">Testing guide</h2><h3>Promo codes</h3><dl class="rows left">${Object.entries(C.promos).map(([k, p]) => row(k, p.text + (p.ends ? '. Expired, so it shows an error' : ''))).join('')}</dl>

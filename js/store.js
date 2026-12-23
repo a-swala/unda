@@ -1,11 +1,11 @@
 /* Saved state. The cart, form answers and orders survive a refresh.
    No PINs, card numbers or other financial secrets are ever asked for, so none are stored. */
 (function () {
-  const KEY = 'unda.v2', C = Unda.catalogue, R = Unda.rules;
+  const KEY = 'unda.v3', C = Unda.catalogue, R = Unda.rules;
   const fresh = () => ({
     config: { ...C.defaults }, qty: 1, cart: [], promoCode: '',
     form: { name: '', email: '', phone: '', county: '', town: '', address: '', method: 'standard', pickupPoint: '' },
-    payment: { type: '', phone: '', card: '', onArrival: 'cash', mpesaMode: 'real' },
+    payment: { type: '', phone: '', card: '', onArrival: 'cash', mpesaMode: 'sim' },
     deliveryDone: false, paymentDone: false, sold: {}, orders: []
   });
 

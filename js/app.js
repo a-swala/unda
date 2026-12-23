@@ -420,7 +420,8 @@
   document.addEventListener('click', e => {
     if (e.target.closest('[data-skip]')) { e.preventDefault(); $('#main').focus(); return; }
     // Clicking the option already chosen does not count as a change, but should still show that part.
-    if (e.target.matches('input[type=radio]') && isPart(e.target.name) && part !== e.target.name) { part = e.target.name; view = 'inside'; stage(); }
+    const shown = e.target.name === 'brand' ? 'cpu' : e.target.name;
+    if (e.target.matches('input[type=radio]') && isPart(shown) && part !== shown) { part = shown; view = 'inside'; stage(); }
     const b = e.target.closest('[data-act]'); if (b && !b.disabled) actions[b.dataset.act](b);
   });
 
@@ -438,7 +439,7 @@
       const r = R.settle(name === 'brand' ? { ...s.config, cpu: R.cpuForBrand(value, s.config.cpu, s.sold) } : { ...s.config, [name]: value }); s.config = r.config; configNote = r.note;
       s.qty = Math.max(1, Math.min(s.qty, R.roomFor(s.config.cpu, s.cart, s.sold)));
       if (isPart(name) || name === 'brand') { part = name === 'brand' ? 'cpu' : name; view = 'inside'; }
-      S.save(); redrawOptions(); say(`${r.note ? r.note + '. ' : ''}${kes(R.unitPrice(s.config))} each`); return;
+      S.save(); redrawOptions(); say(`${name === 'brand' ? R.choice('cpu', s.config.cpu).name + ' chosen. ' : ''}${r.note ? r.note + '. ' : ''}${kes(R.unitPrice(s.config))} each`); return;
     }
     if (['type', 'card', 'onArrival', 'mpesaMode'].includes(name)) {
       s.payment[name] = value; delete errors.type; delete errors.card; delete errors.mpesaPhone;

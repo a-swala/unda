@@ -7,6 +7,7 @@ Unda.catalogue = {
 
   brands: { amd: { name: 'AMD', upgrade: 'Ryzen AI 7 or 9' }, intel: { name: 'Intel', upgrade: 'Core Ultra 7' } },
 
+  // `sticks` is how many memory sticks make up that size.
   // `tier` lets the two brands share the same rules.
   options: {
     cpu: {
@@ -23,10 +24,10 @@ Unda.catalogue = {
     ram: {
       label: 'Memory (RAM)',
       choices: [
-        { id: '8', name: '8 GB', price: 0 },
-        { id: '16', name: '16 GB', price: 9500 },
-        { id: '32', name: '32 GB', price: 24000 },
-        { id: '64', name: '64 GB', price: 58000 }
+        { id: '8', name: '8 GB', sticks: 1, note: '1 × 8 GB stick', price: 0 },
+        { id: '16', name: '16 GB', sticks: 2, note: '2 × 8 GB sticks', price: 9500 },
+        { id: '32', name: '32 GB', sticks: 2, note: '2 × 16 GB sticks', price: 24000 },
+        { id: '64', name: '64 GB', sticks: 2, note: '2 × 32 GB sticks', price: 58000 }
       ]
     },
     ssd: {

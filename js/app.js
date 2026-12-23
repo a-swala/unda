@@ -29,7 +29,7 @@
   // The parts the stage can move to. Where each one sits on the inside photo is in styles.css, under "Camera".
   const PARTS = { cpu: 'Processor', ram: 'Memory', ssd: 'Storage' };
   // Real photos of the laptop from different sides. The first and last are cut out, so the stage handles them itself.
-  const VIEWS = [['outside', 'Front', 'outside'], ['lid', 'Lid', 'lid', 'The closed lid seen from above, with a Framework screwdriver resting on it'], ['bottom', 'Bottom', 'bottom', 'The underside, with air vents, rubber feet and a slot for a port card at each corner'], ['ports', 'Ports', 'ports', 'A back corner of the laptop with one port card taken out of its slot'], ['inside', 'Inside', 'inside']];
+  const VIEWS = [['outside', 'Front', 'outside'], ['lid', 'Lid', 'lid', 'The closed lid seen from above, with a Framework screwdriver resting on it'], ['bottom', 'Bottom', 'underside', 'The underside, with air vents, a long rubber foot and slots for port cards on both sides'], ['ports', 'Ports', 'ports', 'A back corner of the laptop with one port card taken out of its slot'], ['inside', 'Inside', 'inside']];
   const isPart = n => Object.hasOwn(PARTS, n);
   const brandOf = cpu => R.choice('cpu', cpu).brand;
 
@@ -124,15 +124,15 @@
   function build() {
     // Every label is drawn once and kept, so a change crossfades and can be interrupted at any moment.
     const prints = (g, draw) => C.options[g].choices.map(x => `<span class="print" data-for="${g}-${x.id}">${draw(x)}</span>`).join('');
-    const kit = x => +x.id > 8 ? `2 × ${x.id / 2} GB` : '1 × 8 GB';
-    const stick = n => `<div class="stick ${n}"><img src="img/part-ram.webp" width="1100" height="476" alt=""><div class="sticker">${prints('ram', x => `<b>${x.name}</b><i>${kit(x)}<br>DDR5-5600</i>`)}</div></div>`;
+    // Each stick is printed with its own size, never the total, so two sticks can't be read as double the memory.
+    const stick = (n, which) => `<div class="stick ${n}"><img src="img/part-ram.webp" width="1100" height="476" alt=""><div class="sticker">${prints('ram', x => `<b>${x.id / x.sticks} GB</b><i>Stick ${x.sticks === 1 ? 1 : which} of ${x.sticks}<br>DDR5-5600</i>`)}</div></div>`;
     return `<div class="build"><section class="stage" aria-label="Product">
         <div class="stage-text"><h1 tabindex="-1">Framework Laptop 13</h1><p>A 13.5-inch laptop that opens up, so you choose the parts now and can change them later</p><p class="from">Base price ${kes(C.product.basePrice)}</p></div>
         <div class="shots" id="shots"><div class="cam"><img class="s-out" src="img/outside.webp" width="1440" height="1224" fetchpriority="high" alt="Framework Laptop 13 open, seen from the front, with a silver body and black keyboard">
           <div class="s-in"><img class="s-base" src="img/inside.webp" width="1320" height="1122" alt="Framework Laptop 13 with its keyboard cover off, showing the fan, heat pipe, storage drive and battery"><img class="s-blur" src="img/inside-blur.webp" width="660" height="561" alt="">
             ${Object.keys(PARTS).map(k => `<button type="button" class="pin p-${k}" data-act="focus" data-part="${k}" aria-label="Look at the ${PARTS[k].toLowerCase()}">${PARTS[k]}</button>`).join('')}</div></div>
           <div class="close c-cpu" data-close="cpu" aria-hidden="true"><img src="img/part-chip.webp" width="720" height="720" alt="">${logo('amd', 'print')}${logo('intel', 'print')}${prints('cpu', x => x.name)}</div>
-          <div class="close c-ram" data-close="ram" aria-hidden="true">${stick('back')}${stick('front')}</div>
+          <div class="close c-ram" data-close="ram" aria-hidden="true">${stick('back', 1)}${stick('front', 2)}</div>
           <div class="close c-ssd" data-close="ssd" aria-hidden="true"><img src="img/part-ssd.webp" width="1200" height="336" alt=""><div class="sticker">${prints('ssd', x => `<b>${x.name}</b><i>NVMe SSD<br>M.2 2280</i>`)}</div></div>
           ${VIEWS.filter(v => v[3]).map(([id, , file, alt]) => `<img class="angle" data-angle="${id}" src="img/${file}.webp" width="1200" height="800" alt="${alt}">`).join('')}
           <p class="cap" id="cap"></p><button type="button" class="unzoom" data-act="unzoom" aria-label="Close the close-up" hidden>${icon('close')}</button></div>
@@ -151,9 +151,10 @@
     s.querySelectorAll('.close').forEach(e => e.classList.toggle('on', e.dataset.close === on));
     s.querySelectorAll('.print[data-for]').forEach(e => { const [g, id] = e.dataset.for.split('-'); e.classList.toggle('on', c[g] === id); });
     Object.keys(C.brands).forEach(b => $('.close .l-' + b, s).classList.toggle('on', b === brandOf(c.cpu)));
-    $('.c-ram', s).classList.toggle('single', c.ram === '8');
+    const mem = R.choice('ram', c.ram);
+    $('.c-ram', s).classList.toggle('single', mem.sticks === 1);
     s.querySelectorAll('.pin').forEach(e => { e.disabled = view !== 'inside' || !!on; });
-    $('#cap').textContent = on ? `${PARTS[on]}, ${R.choice(on, c[on]).name}` : view === 'inside' ? 'Choose a part to see it up close' : '';
+    $('#cap').textContent = on ? `${PARTS[on]}, ${R.choice(on, c[on]).name}${on === 'ram' ? ` in total (${mem.note})` : ''}` : view === 'inside' ? 'Choose a part to see it up close' : '';
     $('.s-in', s).setAttribute('aria-hidden', view !== 'inside'); $('.s-out', s).setAttribute('aria-hidden', view !== 'outside');
     s.querySelectorAll('.angle').forEach(e => { const here = e.dataset.angle === view; e.classList.toggle('on', here); e.setAttribute('aria-hidden', !here); });
     $('.unzoom', s).hidden = !on; $('.stage').classList.toggle('zoomed', !!on);

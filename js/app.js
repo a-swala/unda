@@ -8,7 +8,7 @@
     cart: '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
     back: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>', minus: '<path d="M5 12h14"/>', plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
     trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
-    check: '<path d="M20 6 9 17l-5-5"/>', alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>', close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
     standard: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
     express: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
     pickup: '<path d="M3 9l1.5-6h15L21 9"/><path d="M4 9v11a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9"/><path d="M3 9h18"/><path d="M9 21v-7h6v7"/>',
@@ -28,6 +28,8 @@
   const STAGES = [['cart', 'Cart'], ['delivery', 'Delivery'], ['payment', 'Payment'], ['review', 'Review']];
   // The parts the stage can move to. Where each one sits on the inside photo is in styles.css, under "Camera".
   const PARTS = { cpu: 'Processor', ram: 'Memory', ssd: 'Storage' };
+  // Real photos of the laptop from different sides. The first and last are cut out, so the stage handles them itself.
+  const VIEWS = [['outside', 'Front', 'outside'], ['lid', 'Lid', 'lid', 'The closed lid seen from above, with a Framework screwdriver resting on it'], ['bottom', 'Bottom', 'bottom', 'The underside, with air vents, rubber feet and a slot for a port card at each corner'], ['ports', 'Ports', 'ports', 'A back corner of the laptop with one port card taken out of its slot'], ['inside', 'Inside', 'inside']];
   const isPart = n => Object.hasOwn(PARTS, n);
   const brandOf = cpu => R.choice('cpu', cpu).brand;
 
@@ -132,13 +134,14 @@
           <div class="close c-cpu" data-close="cpu" aria-hidden="true"><img src="img/part-chip.webp" width="720" height="720" alt="">${logo('amd', 'print')}${logo('intel', 'print')}${prints('cpu', x => x.name)}</div>
           <div class="close c-ram" data-close="ram" aria-hidden="true">${stick('back')}${stick('front')}</div>
           <div class="close c-ssd" data-close="ssd" aria-hidden="true"><img src="img/part-ssd.webp" width="1200" height="336" alt=""><div class="sticker">${prints('ssd', x => `<b>${x.name}</b><i>NVMe SSD<br>M.2 2280</i>`)}</div></div>
-          <p class="cap" id="cap"></p></div>
-        <div class="seg" role="group" aria-label="Product view"><button type="button" data-act="view" data-view="outside">Outside</button><button type="button" data-act="view" data-view="inside">Inside</button></div>
+          ${VIEWS.filter(v => v[3]).map(([id, , file, alt]) => `<img class="angle" data-angle="${id}" src="img/${file}.webp" width="1200" height="800" alt="${alt}">`).join('')}
+          <p class="cap" id="cap"></p><button type="button" class="unzoom" data-act="unzoom" aria-label="Close the close-up" hidden>${icon('close')}</button></div>
+        <div class="views" role="group" aria-label="Pictures of the laptop">${VIEWS.map(([id, name, file]) => `<button type="button" data-act="view" data-view="${id}"><img src="img/${file}.webp" width="1200" height="800" alt=""><span>${name}</span></button>`).join('')}</div>
       </section><section class="panel" aria-label="Choose your parts"><h2>Choose your parts</h2><div id="options">${options()}</div></section></div>
       <section class="about"><div><h2>In every laptop</h2><dl class="rows spec">${row('Display', '13.5-inch, 2880 by 1920, matte')}${row('Battery', '61 Wh, replaceable')}${row('Memory', 'DDR5, two slots you can upgrade later')}${row('Ports', 'Four swappable cards, such as USB-C, USB-A and HDMI')}${row('Weight', 'About 1.3 kg')}${row('In the box', 'Laptop, charger, screwdriver')}</dl></div>
         <div><h2>How our prices work</h2><ul class="plain"><li>Every price is in Kenya Shillings and already includes VAT at 16%, on laptops and on delivery</li><li>Longer warranties cost 6% or 10% of the configured price, because dearer parts cost more to replace</li><li>Delivery depends on your county and starts at ${kes(C.delivery.standard.fees[1])}. Pickup is free</li><li>Standard delivery is free on orders over ${kes(C.freeDeliveryOver)}, after any discount</li></ul></div>
-        <div class="photos"><h2>A closer look</h2><div><figure><img src="img/lid.webp" width="1280" height="853" loading="lazy" alt="The closed silver lid of a Framework Laptop 13 with a Framework screwdriver resting on it"><figcaption>One screwdriver opens the whole laptop</figcaption></figure><figure><img src="img/cards.webp" width="1280" height="855" loading="lazy" alt="Underside of a Framework Laptop with two empty port slots and four port cards laid out beside it"><figcaption>Ports are cards you slide in and swap</figcaption></figure></div>
-        <p class="hint">Real photos from Wikimedia Commons. Open laptop by <a href="https://commons.wikimedia.org/wiki/File:DC_ROMA_AI_PC_Framework_Laptop_13_Ubuntu.jpg">VectorVoyager</a> and lid by <a href="https://commons.wikimedia.org/wiki/File:Framework_laptop_AMD_13.jpg">Thcipriani</a>, both <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Inside by <a href="https://commons.wikimedia.org/wiki/File:Framework_Laptop_13_-_2023_AMD_Ryzen_-_Internal_motherboard_and_component_view.jpg">Ogidya</a> and port cards by <a href="https://commons.wikimedia.org/wiki/File:Framework-011424-6.jpg">Hdevine825</a>, both <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We removed the backgrounds from the first and third, and on the open laptop we removed a sticker and changed the screen picture. Our version of it is shared under the same licence. The inside photo shows the 2023 AMD model, and Intel models look a little different inside.</p>
+        <div class="photos"><h2>A closer look</h2><div><figure><img src="img/opened.webp" width="1200" height="796" loading="lazy" alt="Framework Laptop 13 with its screen up and keyboard off, next to its box, two memory sticks and a storage drive"><figcaption>Lift the keyboard off to reach every part</figcaption></figure><figure><img src="img/cards.webp" width="1280" height="855" loading="lazy" alt="Underside of a Framework Laptop with two empty port slots and four port cards laid out beside it"><figcaption>Ports are cards you slide in and swap</figcaption></figure></div>
+        <p class="hint">Real photos from Wikimedia Commons. Open laptop by <a href="https://commons.wikimedia.org/wiki/File:DC_ROMA_AI_PC_Framework_Laptop_13_Ubuntu.jpg">VectorVoyager</a> and <a href="https://commons.wikimedia.org/wiki/File:Framework_laptop_AMD_13.jpg">lid</a> and <a href="https://commons.wikimedia.org/wiki/File:Framework_laptop_AMD_13_DIY_setup.jpg">keyboard off</a> by Thcipriani, all <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Inside by <a href="https://commons.wikimedia.org/wiki/File:Framework_Laptop_13_-_2023_AMD_Ryzen_-_Internal_motherboard_and_component_view.jpg">Ogidya</a> and <a href="https://commons.wikimedia.org/wiki/File:Framework-011424-4.jpg">bottom</a>, <a href="https://commons.wikimedia.org/wiki/File:Framework-011424-1.jpg">ports</a> and <a href="https://commons.wikimedia.org/wiki/File:Framework-011424-6.jpg">port cards</a> by Hdevine825, all <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We removed the backgrounds from the open laptop and the inside, cropped and brightened the bottom and ports, and on the open laptop we removed a sticker and changed the screen picture. Our version of it is shared under the same licence. The inside photo shows the 2023 AMD model, and Intel models look a little different inside.</p>
         <p class="hint">Close-ups show the kind of part, not the exact one. Memory by <a href="https://commons.wikimedia.org/wiki/File:DDR_4_RAM_SO-DIMM_16GB_by_Micron-top_back_PNr%C2%B00841.jpg">D-Kuru</a> (a DDR4 stick) and storage by <a href="https://commons.wikimedia.org/wiki/File:2018_Pami%C4%99%C4%87_Intel_Optane_32GB.jpg">Jacek Halicki</a>, both <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. We removed the backgrounds, changed the board colour and added our own labels, and share our versions under the same licence. The processor is our own 3D picture. AMD and Intel logos belong to their owners.</p></div></section>`;
   }
   function stage() {
@@ -151,8 +154,10 @@
     $('.c-ram', s).classList.toggle('single', c.ram === '8');
     s.querySelectorAll('.pin').forEach(e => { e.disabled = view !== 'inside' || !!on; });
     $('#cap').textContent = on ? `${PARTS[on]}, ${R.choice(on, c[on]).name}` : view === 'inside' ? 'Choose a part to see it up close' : '';
-    $('.s-in', s).setAttribute('aria-hidden', view !== 'inside'); $('.s-out', s).setAttribute('aria-hidden', view === 'inside');
-    document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view));
+    $('.s-in', s).setAttribute('aria-hidden', view !== 'inside'); $('.s-out', s).setAttribute('aria-hidden', view !== 'outside');
+    s.querySelectorAll('.angle').forEach(e => { const here = e.dataset.angle === view; e.classList.toggle('on', here); e.setAttribute('aria-hidden', !here); });
+    $('.unzoom', s).hidden = !on; $('.stage').classList.toggle('zoomed', !!on);
+    document.querySelectorAll('.views button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view));
   }
 
   /* ---------- Checkout stages ---------- */
@@ -170,7 +175,8 @@
       <div class="actions"><a class="btn quiet" href="#/">${icon('back')}Add another laptop</a><button type="button" class="btn main" data-act="to-delivery" ${over.length ? 'disabled' : ''}>Continue to delivery</button></div>`);
   }
 
-  const field = (k, label, attrs, help = '') => `<div class="field f-${k}"><label for="${k}">${label} <span class="req" aria-hidden="true">*</span></label><input id="${k}" name="${k}" value="${esc(st().form[k])}" required ${attrs} aria-describedby="${help ? k + '-help ' : ''}${k}-err" ${errors[k] ? 'aria-invalid="true"' : ''}>${help ? `<p class="hint" id="${k}-help">${help}</p>` : ''}${err(k)}</div>`;
+  const shownPhone = raw => R.phoneLocal(raw) || raw;
+  const field = (k, label, attrs, help = '', tel = false) => `<div class="field f-${k}"><label for="${k}">${label} <span class="req" aria-hidden="true">*</span></label>${tel ? '<div class="tel"><span id="' + k + '-code">+254</span>' : ''}<input id="${k}" name="${k}" value="${esc(tel ? shownPhone(st().form[k]) : st().form[k])}" required ${attrs} aria-describedby="${tel ? k + '-code ' : ''}${help ? k + '-help ' : ''}${k}-err" ${errors[k] ? 'aria-invalid="true"' : ''}>${tel ? '</div>' : ''}${help ? `<p class="hint" id="${k}-help">${help}</p>` : ''}${err(k)}</div>`;
   function delivery() {
     const f = st().form, zone = R.zoneOf(f.county), t = totals();
     const method = id => {
@@ -181,7 +187,7 @@
       return `<label class="choice${q.unavailable ? ' off' : ''}"><input type="radio" id="method-${id}" name="method" value="${id}" ${f.method === id ? 'checked' : ''} ${q.unavailable ? 'disabled' : ''}>${icon(id)}<span class="c-main"><span class="c-name">${m.name}</span><span class="soft">${when}</span></span><span class="c-price">${cost}</span></label>`;
     };
     return layout('Delivery details', `${errorBox()}<p class="hint">Fields marked <span class="req">*</span> are required</p><form data-form="delivery" novalidate>
-      <fieldset class="group fields"><legend>About you</legend>${field('name', 'Full name', 'autocomplete="name" maxlength="80"')}${field('email', 'Email address', 'type="email" autocomplete="email" maxlength="120"')}${field('phone', 'Mobile number', 'type="tel" autocomplete="tel" inputmode="tel" maxlength="20"', 'Kenyan number, like 0712 345 678')}</fieldset>
+      <fieldset class="group fields"><legend>About you</legend>${field('name', 'Full name', 'autocomplete="name" maxlength="80"')}${field('email', 'Email address', 'type="email" autocomplete="email" maxlength="120"')}${field('phone', 'Mobile number', 'type="tel" autocomplete="tel" inputmode="tel" maxlength="32"', '', true)}</fieldset>
       <fieldset class="group fields"><legend>Where you are</legend><div class="field"><label for="county">County <span class="req" aria-hidden="true">*</span></label><select id="county" name="county" required aria-describedby="county-err" ${errors.county ? 'aria-invalid="true"' : ''}><option value="">Choose a county</option>${Object.keys(C.counties).map(c => `<option ${f.county === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>${err('county')}</div>
         ${field('town', 'Town', 'autocomplete="address-level2" list="towns" maxlength="60"')}<datalist id="towns">${zone ? C.counties[f.county].slice(1).map(x => `<option value="${esc(x)}">`).join('') : ''}</datalist></fieldset>
       <fieldset class="group"><legend>How you get it <span class="req" aria-hidden="true">*</span></legend><div class="choices stack">${['standard', 'express', 'pickup'].map(method).join('')}</div>${err('method')}</fieldset>
@@ -195,7 +201,7 @@
     if (p.onArrival === 'mpesa' && R.arrivalMpesaBlocked(t.total)) { p.onArrival = 'cash'; S.save(); }
     const names = { mpesa: ['M-Pesa', 'Approve a request on your phone'], card: ['Debit or credit card', 'Practice cards only'], cash: pickup ? ['Pay when you pick up', 'At the counter'] : ['Pay on delivery', 'When the rider arrives'] };
     const extra = {
-      mpesa: () => `<div class="field"><label for="mpesaPhone">M-Pesa number <span class="req" aria-hidden="true">*</span></label><input id="mpesaPhone" name="mpesaPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required value="${esc(p.phone)}" aria-describedby="mpesaPhone-help mpesaPhone-err" ${errors.mpesaPhone ? 'aria-invalid="true"' : ''}><p class="hint" id="mpesaPhone-help">We send the payment request here. We never ask for your PIN.</p>${err('mpesaPhone')}</div>${server ? `<fieldset class="inner"><legend>How to test M-Pesa</legend><div class="choices stack">${[['real', 'Send a real prompt to this phone', `Takes ${kes(server.amount)} from your M-Pesa, not the full price${server.test ? ". Uses Safaricom's test system" : ''}`], ['sim', 'Use a simulated phone', 'No money moves, and you choose if it passes or fails']].map(([id, n, d]) => `<label class="choice"><input type="radio" id="mpesaMode-${id}" name="mpesaMode" value="${id}" ${p.mpesaMode === id ? 'checked' : ''}><span class="c-main"><span class="c-name">${n}</span><span class="soft">${d}</span></span></label>`).join('')}</div></fieldset>` : ''}`,
+      mpesa: () => `<div class="field"><label for="mpesaPhone">M-Pesa number <span class="req" aria-hidden="true">*</span></label><div class="tel"><span id="mpesaPhone-code">+254</span><input id="mpesaPhone" name="mpesaPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="32" required value="${esc(shownPhone(p.phone))}" aria-describedby="mpesaPhone-code mpesaPhone-help mpesaPhone-err" ${errors.mpesaPhone ? 'aria-invalid="true"' : ''}></div><p class="hint" id="mpesaPhone-help">We send the payment request here. We never ask for your PIN.</p>${err('mpesaPhone')}</div>${server ? `<fieldset class="inner"><legend>How to test M-Pesa</legend><div class="choices stack">${[['real', 'Send a real prompt to this phone', `Takes ${kes(server.amount)} from your M-Pesa, not the full price${server.test ? ". Uses Safaricom's test system" : ''}`], ['sim', 'Use a simulated phone', 'No money moves, and you choose if it passes or fails']].map(([id, n, d]) => `<label class="choice"><input type="radio" id="mpesaMode-${id}" name="mpesaMode" value="${id}" ${p.mpesaMode === id ? 'checked' : ''}><span class="c-main"><span class="c-name">${n}</span><span class="soft">${d}</span></span></label>`).join('')}</div></fieldset>` : ''}`,
       card: () => `<fieldset class="inner"><legend>Choose a test card <span class="req" aria-hidden="true">*</span></legend><p class="hint">This shop is a simulation, so it never asks for a real card number</p><div class="choices stack">${C.testCards.map(c => `<label class="choice"><input type="radio" id="card-${c.id}" name="card" value="${c.id}" ${p.card === c.id ? 'checked' : ''}><span class="c-main"><span class="c-name">${c.name}</span><span class="soft">${c.note}</span></span></label>`).join('')}</div>${err('card')}</fieldset>`,
       cash: () => `<fieldset class="inner"><legend>How will you pay ${pickup ? 'at the counter' : 'the rider'}?</legend><div class="choices tiles two">${[['cash', 'Cash', ''], ['mpesa', 'M-Pesa', R.arrivalMpesaBlocked(t.total)]].map(([id, n, why]) => `<label class="choice${why ? ' off' : ''}"><input type="radio" id="onArrival-${id}" name="onArrival" value="${id}" ${p.onArrival === id && !why ? 'checked' : ''} ${why ? 'disabled' : ''}><span class="c-main"><span class="c-name">${n}</span>${why ? `<span class="soft">${why}</span>` : ''}</span></label>`).join('')}</div><p class="hint">Have ${kes(t.total)} ready. You can check the laptop before you pay.</p></fieldset>`
     };
@@ -207,7 +213,7 @@
   }
 
   function payText(p, pickup) {
-    if (p.type === 'mpesa') return `M-Pesa, ${R.phone(p.phone)}${realPay() ? `, real prompt for ${kes(server.amount)}` : ''}`;
+    if (p.type === 'mpesa') return `M-Pesa, ${R.phoneText(p.phone)}${realPay() ? `, real prompt for ${kes(server.amount)}` : ''}`;
     if (p.type === 'card') return C.testCards.find(c => c.id === p.card).name;
     return `${pickup ? 'On pickup' : 'On delivery'}, ${p.onArrival === 'mpesa' ? 'by M-Pesa' : 'in cash'}`;
   }
@@ -215,7 +221,7 @@
     if (f.method === 'pickup') { const p = C.pickupPoints.find(x => x.id === f.pickupPoint); return [['Method', 'Pick up yourself'], ['Pickup point', p.name], ['Opening hours', p.hours], ['Ready from', quote.date]]; }
     return [['Method', C.delivery[f.method].name], ['Address', `${f.address}, ${f.town}, ${f.county} County`], ['Arrives by', quote.date]];
   }
-  const customerRows = f => [['Name', f.name], ['Email', f.email], ['Mobile', R.phone(f.phone)], ['Town and county', `${f.town}, ${f.county}`]];
+  const customerRows = f => [['Name', f.name], ['Email', f.email], ['Mobile', R.phoneText(f.phone)], ['Town and county', `${f.town}, ${f.county}`]];
   const block = (title, rows, edit) => `<section class="block"><div class="block-h"><h2>${title}</h2>${edit ? `<a href="#/${edit}" aria-label="Change ${title.toLowerCase()}">Change</a>` : ''}</div><dl class="rows left">${rows.map(([a, b]) => row(esc(a), esc(b))).join('')}</dl></section>`;
   function review() {
     const f = st().form, p = st().payment, t = totals(), online = p.type !== 'cash';
@@ -336,7 +342,7 @@
     }
     if (order.real) { startRealPay(); return; }
     let left = 60;
-    payView(`<h2 id="pay-title" tabindex="-1">Check your phone</h2><p>We sent an M-Pesa request to ${R.phone(p.phone)}. It ends in <span id="secs">60</span> seconds.</p>
+    payView(`<h2 id="pay-title" tabindex="-1">Check your phone</h2><p>We sent an M-Pesa request to ${R.phoneText(p.phone)}. It ends in <span id="secs">60</span> seconds.</p>
       <div class="phone"><p class="phone-h">Simulated phone</p><p>Pay <strong>${amount}</strong> to Unda, order ${order.ref}?</p><button type="button" class="btn main" data-act="mpesa" data-r="ok">Approve payment</button><button type="button" class="btn quiet" data-act="mpesa" data-r="decline">Decline</button><button type="button" class="btn quiet" data-act="mpesa" data-r="funds">Pretend the balance is too low</button></div>
       <p class="hint">On a real phone you would enter your PIN here. This page never asks for it.</p>`);
     timer = setInterval(() => { left--; const e = $('#secs'); if (e) e.textContent = left; if (left <= 0) failPay('The request timed out because nobody answered it. Nothing was charged.'); }, 1000);
@@ -355,7 +361,7 @@
   }
   function waitForPhone(id, mine, phone) {
     let tries = 0;
-    payView(`<h2 id="pay-title" tabindex="-1">Check your phone</h2><p>We sent an M-Pesa request for <strong>${kes(server.amount)}</strong> to ${phone}. Enter your PIN on your phone to approve it. This page updates by itself.</p><p class="hint waiting">Waiting for M-Pesa</p><div class="stackbtn"><button type="button" class="btn quiet" data-act="stop-waiting">Stop waiting</button></div>`);
+    payView(`<h2 id="pay-title" tabindex="-1">Check your phone</h2><p>We sent an M-Pesa request for <strong>${kes(server.amount)}</strong> to ${R.phoneText(phone)}. Enter your PIN on your phone to approve it. This page updates by itself.</p><p class="hint waiting">Waiting for M-Pesa</p><div class="stackbtn"><button type="button" class="btn quiet" data-act="stop-waiting">Stop waiting</button></div>`);
     const check = async () => {
       let r = { state: 'pending' }; try { r = await ask('/status?id=' + encodeURIComponent(id)); } catch { /* a missed check is fine, try again */ }
       if (mine !== attempt) return;
@@ -400,7 +406,8 @@
   /* ---------- Events ---------- */
   const actions = {
     view(b) { view = b.dataset.view; part = ''; stage(); },
-    focus(b) { part = b.dataset.part; stage(); $('.seg [data-view=inside]').focus({ preventScroll: true }); say($('#cap').textContent); },
+    unzoom() { part = ''; stage(); $('.views [data-view=inside]').focus({ preventScroll: true }); },
+    focus(b) { part = b.dataset.part; stage(); $('.views [data-view=inside]').focus({ preventScroll: true }); say($('#cap').textContent); },
     qty(b) {
       const by = +b.dataset.by, id = b.dataset.id, s = st();
       if (id === 'build') { s.qty = Math.max(1, Math.min(s.qty + by, R.roomFor(s.config.cpu, s.cart, s.sold))); S.save(); redrawOptions(); say(`${s.qty}, ${kes(R.unitPrice(s.config) * s.qty)}`); return; }
@@ -423,7 +430,10 @@
     const shown = e.target.name === 'brand' ? 'cpu' : e.target.name;
     if (e.target.matches('input[type=radio]') && isPart(shown) && part !== shown) { part = shown; view = 'inside'; stage(); }
     const b = e.target.closest('[data-act]'); if (b && !b.disabled) actions[b.dataset.act](b);
+    // While a part is up close, a click anywhere on the laptop side steps back out.
+    else if (!b && e.target.closest('.stage.zoomed')) { part = ''; stage(); }
   });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('dialog[open]') && $('.stage.zoomed')) { part = ''; stage(); } });
 
   document.addEventListener('input', e => {
     const { name, value } = e.target, s = st();
@@ -451,6 +461,12 @@
       if (name === 'county') { delete errors.method; if (R.deliveryQuote(s.form.method, value).unavailable) { s.form.method = 'standard'; toast(`Express does not reach ${value} County yet, so we switched you to standard delivery`); } }
       if (name === 'method') { delete errors.address; delete errors.pickupPoint; }
       S.save(); draw(); if (!R.deliveryQuote(s.form.method, s.form.county).unavailable && name !== 'pickupPoint') sayTotal(); return;
+    }
+    // Leaving a phone field: tidy whatever format was typed into the standard one.
+    if ((name === 'phone' || name === 'mpesaPhone') && R.phone(value)) {
+      e.target.value = R.phoneLocal(value);
+      if (name === 'phone') s.form.phone = R.phone(value); else s.payment.phone = R.phone(value);
+      S.save();
     }
     // Leaving a text field: check it, but do not nag about ones left empty.
     if (name in s.form && value.trim()) patchError(name, R.validateDelivery(s.form)[name]);

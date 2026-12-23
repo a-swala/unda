@@ -138,12 +138,17 @@
   const arrivalMpesaBlocked = total => total > C.mpesaLimit ? `Over the ${kes(C.mpesaLimit)} M-Pesa limit` : '';
 
   /* ---- Validation ---- */
-  // Accepts 07.., 01.., 2547.., +2547.. and returns 07XXXXXXXX, or '' when it is not a Kenyan mobile number.
+  /* People write the same number many ways: 0712.., 712.., 254712.., +254 (0) 712.., 00254-712.., with spaces, dots or dashes.
+     All of them become one standard form, +2547XXXXXXXX. Returns '' when it is not a Kenyan mobile number. */
   function phone(raw) {
-    const m = String(raw || '').replace(/[\s()-]/g, '').match(/^(?:\+?254|0)([17]\d{8})$/);
-    return m ? '0' + m[1] : '';
+    const t = String(raw || '').normalize('NFKC').replace(/[\s().\-\u2010-\u2015\u2212/_\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '');
+    const m = t.match(/^(?:(?:\+|00)?254)?0?([17]\d{8})$/);
+    return m ? '+254' + m[1] : '';
   }
-  const PHONE_HELP = 'Enter a Kenyan mobile number, like 0712 345 678';
+  // The part after +254, spaced for reading: 712 345 678.
+  const phoneLocal = raw => phone(raw).slice(4).replace(/(...)(...)(...)/, '$1 $2 $3');
+  const phoneText = raw => phone(raw) ? '+254 ' + phoneLocal(raw) : '';
+  const PHONE_HELP = 'Check this number. After +254 it should have 9 digits and start with 7 or 1';
 
   function validateDelivery(f) {
     const e = {}, t = k => String(f[k] || '').trim();
@@ -176,5 +181,5 @@
     return e;
   }
 
-  Unda.rules = { choice, warranty, kes, blocked, cpuForBrand, settle, configPrice, warrantyPrice, unitPrice, configKey, extras, stockLeft, roomFor, kenyaNow, deliveryQuote, checkPromo, price, paymentBlocked, arrivalMpesaBlocked, phone, validateDelivery, validatePayment, zoneOf };
+  Unda.rules = { choice, warranty, kes, blocked, cpuForBrand, settle, configPrice, warrantyPrice, unitPrice, configKey, extras, stockLeft, roomFor, kenyaNow, deliveryQuote, checkPromo, price, paymentBlocked, arrivalMpesaBlocked, phone, phoneLocal, phoneText, validateDelivery, validatePayment, zoneOf };
 })();

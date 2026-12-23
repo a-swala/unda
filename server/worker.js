@@ -6,7 +6,7 @@
 const reply = (body, status, origin) => new Response(JSON.stringify(body), {
   status, headers: { 'content-type': 'application/json', 'access-control-allow-origin': origin, 'access-control-allow-headers': 'content-type', vary: 'origin' }
 });
-const kenyanPhone = raw => { const m = String(raw || '').replace(/[\s()+-]/g, '').match(/^(?:254|0)([17]\d{8})$/); return m ? '254' + m[1] : ''; };
+const kenyanPhone = raw => { const m = String(raw || '').replace(/[\s().+-]/g, '').match(/^(?:(?:00)?254)?0?([17]\d{8})$/); return m ? '254' + m[1] : ''; };
 const FAILED = {
   1: 'Your M-Pesa balance is too low for this payment.', 1032: 'You cancelled the request on your phone.',
   1037: "We couldn't reach your phone. Check that it is on and has signal.", 1019: 'The request expired before it was approved.',

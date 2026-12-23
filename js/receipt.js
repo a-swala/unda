@@ -16,11 +16,11 @@
   /* sections: [{ title, rows: [[label, value, isAmount?, isBold?]] }] */
   function pdf({ title, subtitle, sections, footer }) {
     const pages = []; let ops, y;
-    const text = (x, yy, size, s, bold, grey) => ops.push(`BT /${bold ? 'F2' : 'F1'} ${size} Tf ${grey ? '.35 .4 .38' : '.08 .13 .11'} rg ${x.toFixed(1)} ${yy.toFixed(1)} Td (${esc(s)}) Tj ET`);
+    const text = (x, yy, size, s, bold, grey) => ops.push(`BT /${bold ? 'F2' : 'F1'} ${size} Tf ${grey ? '.37 .38 .42' : '.09 .095 .11'} rg ${x.toFixed(1)} ${yy.toFixed(1)} Td (${esc(s)}) Tj ET`);
     const page = () => { ops = []; pages.push(ops); y = 780; };
     const need = h => { if (y - h < 60) page(); };
     page();
-    ops.push('.063 .247 .192 rg 0 806 595 36 re f');
+    ops.push('.106 .11 .125 rg 0 806 595 36 re f');
     ops.push('BT /F2 14 Tf 1 1 1 rg 50 819 Td (Unda) Tj ET');
     y = 766; text(50, y, 20, title, true); y -= 20; text(50, y, 11, subtitle, false, true); y -= 16;
     for (const s of sections) {

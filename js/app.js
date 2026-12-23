@@ -17,13 +17,19 @@
     print: '<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3h12v6"/><rect x="6" y="14" width="12" height="7"/>',
     download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>'
   };
+  // Brand marks, from Simple Icons. They belong to AMD and Intel and only say who makes each processor.
+  const LOGOS = {
+    amd: '<path d="M18.324 9.137l1.559 1.56h2.556v2.557L24 14.814V9.137zM2 9.52l-2 4.96h1.309l.37-.982H3.9l.408.982h1.338L3.432 9.52zm4.209 0v4.955h1.238v-3.092l1.338 1.562h.188l1.338-1.556v3.091h1.238V9.52H10.47l-1.592 1.845L7.287 9.52zm6.283 0v4.96h2.057c1.979 0 2.88-1.046 2.88-2.472 0-1.36-.937-2.488-2.747-2.488zm1.237.91h.792c1.17 0 1.63.711 1.63 1.57 0 .728-.372 1.572-1.616 1.572h-.806zm-10.985.273l.791 1.932H2.008zm17.137.307l-1.604 1.603v2.25h2.246l1.604-1.607h-2.246z"/>',
+    intel: '<path d="M20.42 7.345v9.18h1.651v-9.18zM0 7.475v1.737h1.737V7.474zm9.78.352v6.053c0 .513.044.945.13 1.292.087.34.235.618.44.828.203.21.475.359.803.451.334.093.754.136 1.255.136h.216v-1.533c-.24 0-.445-.012-.593-.037a.672.672 0 0 1-.39-.173.693.693 0 0 1-.173-.377 4.002 4.002 0 0 1-.037-.606v-2.182h1.193v-1.416h-1.193V7.827zm-3.505 2.312c-.396 0-.76.08-1.082.241-.327.161-.6.384-.822.668l-.087.117v-.902H2.658v6.256h1.639v-3.214c.018-.588.16-1.02.433-1.299.29-.297.642-.445 1.044-.445.476 0 .841.149 1.082.433.235.284.359.686.359 1.2v3.324h1.663V12.97c.006-.89-.229-1.595-.686-2.09-.458-.495-1.1-.742-1.917-.742zm10.065.006a3.252 3.252 0 0 0-2.306.946c-.29.29-.525.637-.692 1.033a3.145 3.145 0 0 0-.254 1.273c0 .452.08.878.241 1.274.161.395.39.742.674 1.032.284.29.637.526 1.045.693.408.173.86.26 1.342.26 1.397 0 2.262-.637 2.782-1.23l-1.187-.904c-.248.297-.841.699-1.583.699-.464 0-.847-.105-1.138-.321a1.588 1.588 0 0 1-.593-.872l-.019-.056h4.915v-.587c0-.451-.08-.872-.235-1.267a3.393 3.393 0 0 0-.661-1.033 3.013 3.013 0 0 0-1.02-.692 3.345 3.345 0 0 0-1.311-.248zm-16.297.118v6.256h1.651v-6.256zm16.278 1.286c1.132 0 1.664.797 1.664 1.255l-3.32.006c0-.458.525-1.255 1.656-1.261zm7.073 3.814a.606.606 0 0 0-.606.606.606.606 0 0 0 .606.606.606.606 0 0 0 .606-.606.606.606 0 0 0-.606-.606zm-.008.105a.5.5 0 0 1 .002 0 .5.5 0 0 1 .5.501.5.5 0 0 1-.5.5.5.5 0 0 1-.5-.5.5.5 0 0 1 .498-.5zm-.233.155v.699h.13v-.285h.093l.173.285h.136l-.18-.297a.191.191 0 0 0 .118-.056c.03-.03.05-.074.05-.136 0-.068-.02-.117-.063-.154-.037-.038-.105-.056-.185-.056zm.13.099h.154c.019 0 .037.006.056.012a.064.064 0 0 1 .037.031c.013.013.012.031.012.056a.124.124 0 0 1-.012.055.164.164 0 0 1-.037.031c-.019.006-.037.013-.056.013h-.154Z"/>'
+  };
+  const logo = (n, cls = '') => `<svg class="logo l-${n} ${cls}" viewBox="${n === 'amd' ? '0 9 24 6' : '0 7 24 10'}" aria-hidden="true">${LOGOS[n]}</svg>`;
   const icon = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${PATHS[n]}</svg>`;
 
   const STAGES = [['cart', 'Cart'], ['delivery', 'Delivery'], ['payment', 'Payment'], ['review', 'Review']];
-  // Where each part sits on the inside photo, in percent: line start, line end.
-  const ANCHORS = { cpu: [53.7, 30.8], ram: [69, 24], ssd: [37, 52] };
-  const LABELS = { cpu: [34, 9], ram: [69, 9], ssd: [37, 91] };
-  const BOXES = { cpu: [50.5, 30.8, 6.5, 13], ram: [58.6, 24, 18.6, 21.5], ssd: [32, 44.9, 20.7, 7.1] };
+  // The parts the stage can move to. Where each one sits on the inside photo is in styles.css, under "Camera".
+  const PARTS = { cpu: 'Processor', ram: 'Memory', ssd: 'Storage' };
+  const isPart = n => Object.hasOwn(PARTS, n);
+  const brandOf = cpu => R.choice('cpu', cpu).brand;
 
   let server = null;   // details from the real M-Pesa server, once it answers
   const realPay = () => !!server && st().payment.type === 'mpesa' && st().payment.mpesaMode === 'real';
@@ -91,9 +97,11 @@
 
   /* ---------- Build page ---------- */
   function options() {
-    const c = st().config, group = (g, wide) => {
+    const c = st().config, brand = brandOf(c.cpu);
+    const brands = `<div class="brands" role="radiogroup" aria-label="Processor brand">${Object.keys(C.brands).map(b => `<label class="choice"><input type="radio" id="brand-${b}" name="brand" value="${b}" aria-label="${C.brands[b].name}" ${b === brand ? 'checked' : ''}>${logo(b)}</label>`).join('')}</div>`;
+    const group = (g, wide) => {
       const o = C.options[g];
-      return `<fieldset class="group"><legend><span>${o.label}</span><span class="ref" title="Label on the circuit board">${o.ref}</span></legend><div class="choices ${wide ? 'stack' : 'tiles'}">${o.choices.map(x => {
+      return `<fieldset class="group"><legend><span>${o.label}</span></legend>${g === 'cpu' ? brands : ''}<div class="choices ${wide ? 'stack' : 'tiles'}">${o.choices.filter(x => !x.brand || x.brand === brand).map(x => {
         const why = R.blocked(g, x.id, c), left = g === 'cpu' ? R.stockLeft(x.id, st().sold) : null, off = why || left === 0;
         return `<label class="choice${off ? ' off' : ''}"><input type="radio" id="${g}-${x.id}" name="${g}" value="${x.id}" ${c[g] === x.id ? 'checked' : ''} ${off ? 'disabled' : ''}>
           <span class="c-main"><span class="c-name">${x.name}</span>${x.note ? `<span class="soft">${x.note}</span>` : ''}${why ? `<span class="soft">${why}</span>` : ''}</span>
@@ -112,26 +120,37 @@
         <p class="hint buy-note">${room === 0 ? (left ? `All ${left} ${cpu} laptops in stock are already in your cart` : `${cpu} is sold out`) : qty >= room ? `That's every ${cpu} laptop we have left${inCart ? `, counting the ${inCart} in your cart` : ''}` : ''}</p></div></form>`;
   }
   function build() {
-    const lines = Object.keys(ANCHORS).map(k => `<line data-part="${k}" x1="${ANCHORS[k][0]}" y1="${ANCHORS[k][1]}" x2="${LABELS[k][0]}" y2="${LABELS[k][1]}"/><rect data-part="${k}" x="${BOXES[k][0]}" y="${BOXES[k][1]}" width="${BOXES[k][2]}" height="${BOXES[k][3]}"/>`).join('');
+    // Every label is drawn once and kept, so a change crossfades and can be interrupted at any moment.
+    const prints = (g, draw) => C.options[g].choices.map(x => `<span class="print" data-for="${g}-${x.id}">${draw(x)}</span>`).join('');
+    const kit = x => +x.id > 8 ? `2 × ${x.id / 2} GB` : '1 × 8 GB';
+    const stick = n => `<div class="stick ${n}"><img src="img/part-ram.webp" width="1100" height="476" alt=""><div class="sticker">${prints('ram', x => `<b>${x.name}</b><i>${kit(x)}<br>DDR5-5600</i>`)}</div></div>`;
     return `<div class="build"><section class="stage" aria-label="Product">
         <div class="stage-text"><h1 tabindex="-1">Framework Laptop 13</h1><p>A 13.5-inch laptop that opens up, so you choose the parts now and can change them later</p><p class="from">Base price ${kes(C.product.basePrice)}</p></div>
-        <div class="shots" id="shots"><img class="s-out" src="img/outside.webp" width="1440" height="1224" fetchpriority="high" alt="Framework Laptop 13 open, seen from the front, with a silver body and black keyboard">
-          <div class="s-in"><img class="s-base" src="img/inside.webp" width="1440" height="1224" alt="Framework Laptop 13 with its keyboard cover off, showing the fan, heat pipe, storage drive and battery">
-          ${Object.keys(ANCHORS).map(k => `<img class="s-part p-${k}" data-part="${k}" src="img/inside.webp" width="1440" height="1224" alt="">`).join('')}
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>
-          ${Object.keys(LABELS).map(k => `<p class="tag t-${k}" data-part="${k}"><span class="ref">${C.options[k].ref}</span> <span data-val="${k}"></span></p>`).join('')}</div></div>
+        <div class="shots" id="shots"><div class="cam"><img class="s-out" src="img/outside.webp" width="1440" height="1224" fetchpriority="high" alt="Framework Laptop 13 open, seen from the front, with a silver body and black keyboard">
+          <div class="s-in"><img class="s-base" src="img/inside.webp" width="1320" height="1122" alt="Framework Laptop 13 with its keyboard cover off, showing the fan, heat pipe, storage drive and battery"><img class="s-blur" src="img/inside-blur.webp" width="660" height="561" alt="">
+            ${Object.keys(PARTS).map(k => `<button type="button" class="pin p-${k}" data-act="focus" data-part="${k}" aria-label="Look at the ${PARTS[k].toLowerCase()}">${PARTS[k]}</button>`).join('')}</div></div>
+          <div class="close c-cpu" data-close="cpu" aria-hidden="true"><img src="img/part-chip.webp" width="720" height="720" alt="">${logo('amd', 'print')}${logo('intel', 'print')}${prints('cpu', x => x.name)}</div>
+          <div class="close c-ram" data-close="ram" aria-hidden="true">${stick('back')}${stick('front')}</div>
+          <div class="close c-ssd" data-close="ssd" aria-hidden="true"><img src="img/part-ssd.webp" width="1200" height="336" alt=""><div class="sticker">${prints('ssd', x => `<b>${x.name}</b><i>NVMe SSD<br>M.2 2280</i>`)}</div></div>
+          <p class="cap" id="cap"></p></div>
         <div class="seg" role="group" aria-label="Product view"><button type="button" data-act="view" data-view="outside">Outside</button><button type="button" data-act="view" data-view="inside">Inside</button></div>
       </section><section class="panel" aria-label="Choose your parts"><h2>Choose your parts</h2><div id="options">${options()}</div></section></div>
       <section class="about"><div><h2>In every laptop</h2><dl class="rows spec">${row('Display', '13.5-inch, 2880 by 1920, matte')}${row('Battery', '61 Wh, replaceable')}${row('Memory', 'DDR5, two slots you can upgrade later')}${row('Ports', 'Four swappable cards, such as USB-C, USB-A and HDMI')}${row('Weight', 'About 1.3 kg')}${row('In the box', 'Laptop, charger, screwdriver')}</dl></div>
         <div><h2>How our prices work</h2><ul class="plain"><li>Every price is in Kenya Shillings and already includes VAT at 16%, on laptops and on delivery</li><li>Longer warranties cost 6% or 10% of the configured price, because dearer parts cost more to replace</li><li>Delivery depends on your county and starts at ${kes(C.delivery.standard.fees[1])}. Pickup is free</li><li>Standard delivery is free on orders over ${kes(C.freeDeliveryOver)}, after any discount</li></ul></div>
         <div class="photos"><h2>A closer look</h2><div><figure><img src="img/lid.webp" width="1280" height="853" loading="lazy" alt="The closed silver lid of a Framework Laptop 13 with a Framework screwdriver resting on it"><figcaption>One screwdriver opens the whole laptop</figcaption></figure><figure><img src="img/cards.webp" width="1280" height="855" loading="lazy" alt="Underside of a Framework Laptop with two empty port slots and four port cards laid out beside it"><figcaption>Ports are cards you slide in and swap</figcaption></figure></div>
-        <p class="hint">Real photos from Wikimedia Commons. Open laptop by <a href="https://commons.wikimedia.org/wiki/File:DC_ROMA_AI_PC_Framework_Laptop_13_Ubuntu.jpg">VectorVoyager</a> and lid by <a href="https://commons.wikimedia.org/wiki/File:Framework_laptop_AMD_13.jpg">Thcipriani</a>, both <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Inside by <a href="https://commons.wikimedia.org/wiki/File:Framework_Laptop_13_-_2023_AMD_Ryzen_-_Internal_motherboard_and_component_view.jpg">Ogidya</a> and port cards by <a href="https://commons.wikimedia.org/wiki/File:Framework-011424-6.jpg">Hdevine825</a>, both <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We removed the backgrounds from the first and third, and on the open laptop we removed a sticker and changed the screen picture. Our version of it is shared under the same licence. The inside photo shows the 2023 AMD model.</p></div></section>`;
+        <p class="hint">Real photos from Wikimedia Commons. Open laptop by <a href="https://commons.wikimedia.org/wiki/File:DC_ROMA_AI_PC_Framework_Laptop_13_Ubuntu.jpg">VectorVoyager</a> and lid by <a href="https://commons.wikimedia.org/wiki/File:Framework_laptop_AMD_13.jpg">Thcipriani</a>, both <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Inside by <a href="https://commons.wikimedia.org/wiki/File:Framework_Laptop_13_-_2023_AMD_Ryzen_-_Internal_motherboard_and_component_view.jpg">Ogidya</a> and port cards by <a href="https://commons.wikimedia.org/wiki/File:Framework-011424-6.jpg">Hdevine825</a>, both <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We removed the backgrounds from the first and third, and on the open laptop we removed a sticker and changed the screen picture. Our version of it is shared under the same licence. The inside photo shows the 2023 AMD model, and Intel models look a little different inside.</p>
+        <p class="hint">Close-ups show the kind of part, not the exact one. Memory by <a href="https://commons.wikimedia.org/wiki/File:DDR_4_RAM_SO-DIMM_16GB_by_Micron-top_back_PNr%C2%B00841.jpg">D-Kuru</a> (a DDR4 stick) and storage by <a href="https://commons.wikimedia.org/wiki/File:2018_Pami%C4%99%C4%87_Intel_Optane_32GB.jpg">Jacek Halicki</a>, both <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. We removed the backgrounds, changed the board colour and added our own labels, and share our versions under the same licence. The processor is our own 3D picture. AMD and Intel logos belong to their owners.</p></div></section>`;
   }
   function stage() {
     const s = $('#shots'); if (!s) return;
-    s.dataset.view = view; s.dataset.part = view === 'inside' ? part : '';
-    s.querySelectorAll('[data-part]').forEach(e => e.classList.toggle('on', e.dataset.part === part));
-    s.querySelectorAll('[data-val]').forEach(e => { e.textContent = R.choice(e.dataset.val, st().config[e.dataset.val]).name; });
+    const c = st().config, on = view === 'inside' ? part : '';
+    s.dataset.view = view; s.dataset.part = on;
+    s.querySelectorAll('.close').forEach(e => e.classList.toggle('on', e.dataset.close === on));
+    s.querySelectorAll('.print[data-for]').forEach(e => { const [g, id] = e.dataset.for.split('-'); e.classList.toggle('on', c[g] === id); });
+    Object.keys(C.brands).forEach(b => $('.close .l-' + b, s).classList.toggle('on', b === brandOf(c.cpu)));
+    $('.c-ram', s).classList.toggle('single', c.ram === '8');
+    s.querySelectorAll('.pin').forEach(e => { e.disabled = view !== 'inside' || !!on; });
+    $('#cap').textContent = on ? `${PARTS[on]}, ${R.choice(on, c[on]).name}` : view === 'inside' ? 'Choose a part to see it up close' : '';
     $('.s-in', s).setAttribute('aria-hidden', view !== 'inside'); $('.s-out', s).setAttribute('aria-hidden', view === 'inside');
     document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view));
   }
@@ -380,7 +399,8 @@
 
   /* ---------- Events ---------- */
   const actions = {
-    view(b) { view = b.dataset.view; if (view === 'inside' && !part) part = 'cpu'; stage(); },
+    view(b) { view = b.dataset.view; part = ''; stage(); },
+    focus(b) { part = b.dataset.part; stage(); $('.seg [data-view=inside]').focus({ preventScroll: true }); say($('#cap').textContent); },
     qty(b) {
       const by = +b.dataset.by, id = b.dataset.id, s = st();
       if (id === 'build') { s.qty = Math.max(1, Math.min(s.qty + by, R.roomFor(s.config.cpu, s.cart, s.sold))); S.save(); redrawOptions(); say(`${s.qty}, ${kes(R.unitPrice(s.config) * s.qty)}`); return; }
@@ -399,6 +419,8 @@
   };
   document.addEventListener('click', e => {
     if (e.target.closest('[data-skip]')) { e.preventDefault(); $('#main').focus(); return; }
+    // Clicking the option already chosen does not count as a change, but should still show that part.
+    if (e.target.matches('input[type=radio]') && isPart(e.target.name) && part !== e.target.name) { part = e.target.name; view = 'inside'; stage(); }
     const b = e.target.closest('[data-act]'); if (b && !b.disabled) actions[b.dataset.act](b);
   });
 
@@ -412,10 +434,10 @@
   document.addEventListener('change', e => {
     const { name, value } = e.target, s = st();
     if (!name || name === 'promo') return;
-    if (name in s.config) {
-      const r = R.settle({ ...s.config, [name]: value }); s.config = r.config; configNote = r.note;
+    if (name in s.config || name === 'brand') {
+      const r = R.settle(name === 'brand' ? { ...s.config, cpu: R.cpuForBrand(value, s.config.cpu, s.sold) } : { ...s.config, [name]: value }); s.config = r.config; configNote = r.note;
       s.qty = Math.max(1, Math.min(s.qty, R.roomFor(s.config.cpu, s.cart, s.sold)));
-      if (name in ANCHORS) { part = name; view = 'inside'; }
+      if (isPart(name) || name === 'brand') { part = name === 'brand' ? 'cpu' : name; view = 'inside'; }
       S.save(); redrawOptions(); say(`${r.note ? r.note + '. ' : ''}${kes(R.unitPrice(s.config))} each`); return;
     }
     if (['type', 'card', 'onArrival', 'mpesaMode'].includes(name)) {

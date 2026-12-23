@@ -8,9 +8,18 @@
 
   /* Rule 1: some parts are not sold together. Returns the reason, or '' when the choice is fine. */
   function blocked(group, id, config) {
-    if (group === 'ram' && id === '64' && config.cpu === 'u5') return 'Sold with Ryzen AI 7 or 9';
-    if (group === 'ram' && id === '8' && config.cpu === 'u9') return 'Ryzen AI 9 comes with 16 GB or more';
+    if (group !== 'ram') return '';
+    const cpu = choice('cpu', config.cpu);
+    if (id === '64' && cpu.tier === 5) return `Sold with ${C.brands[cpu.brand].upgrade}`;
+    if (id === '8' && cpu.tier === 9) return `${cpu.name} comes with 16 GB or more`;
     return '';
+  }
+
+  /* Swapping AMD for Intel, or back, keeps the same level of processor, or the nearest one still in stock. */
+  function cpuForBrand(brand, currentCpu, sold) {
+    const tier = choice('cpu', currentCpu).tier, all = C.options.cpu.choices.filter(c => c.brand === brand);
+    const near = [...all].sort((a, b) => Math.abs(a.tier - tier) - Math.abs(b.tier - tier));
+    return (near.find(c => stockLeft(c.id, sold)) || near[0]).id;
   }
 
   /* Changing the processor can make the chosen memory invalid. Move it to the nearest size that works and say so. */
@@ -167,5 +176,5 @@
     return e;
   }
 
-  Unda.rules = { choice, warranty, kes, blocked, settle, configPrice, warrantyPrice, unitPrice, configKey, extras, stockLeft, roomFor, kenyaNow, deliveryQuote, checkPromo, price, paymentBlocked, arrivalMpesaBlocked, phone, validateDelivery, validatePayment, zoneOf };
+  Unda.rules = { choice, warranty, kes, blocked, cpuForBrand, settle, configPrice, warrantyPrice, unitPrice, configKey, extras, stockLeft, roomFor, kenyaNow, deliveryQuote, checkPromo, price, paymentBlocked, arrivalMpesaBlocked, phone, validateDelivery, validatePayment, zoneOf };
 })();

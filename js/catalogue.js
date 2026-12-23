@@ -5,18 +5,23 @@ window.Unda = window.Unda || {};
 Unda.catalogue = {
   product: { id: 'framework-13', name: 'Framework Laptop 13', basePrice: 129995 },
 
-  // `ref` matches the label on the inside photo.
+  brands: { amd: { name: 'AMD', upgrade: 'Ryzen AI 7 or 9' }, intel: { name: 'Intel', upgrade: 'Core Ultra 7' } },
+
+  // `tier` lets the two brands share the same rules.
   options: {
     cpu: {
-      label: 'Processor', ref: 'U1',
+      label: 'Processor',
       choices: [
-        { id: 'u5', name: 'Ryzen AI 5', note: 'AMD 340, for coursework and office work', price: 0, stock: 12 },
-        { id: 'u7', name: 'Ryzen AI 7', note: 'AMD 350, for programming and photo editing', price: 28000, stock: 7 },
-        { id: 'u9', name: 'Ryzen AI 9', note: 'AMD HX 370, for video, 3D and virtual machines', price: 62000, stock: 3 }
+        { id: 'u5', brand: 'amd', tier: 5, name: 'Ryzen AI 5', note: 'AMD 340, for coursework and office work', price: 0, stock: 12 },
+        { id: 'u7', brand: 'amd', tier: 7, name: 'Ryzen AI 7', note: 'AMD 350, for programming and photo editing', price: 28000, stock: 7 },
+        { id: 'u9', brand: 'amd', tier: 9, name: 'Ryzen AI 9', note: 'AMD HX 370, for video, 3D and virtual machines', price: 62000, stock: 3 },
+        { id: 'i5', brand: 'intel', tier: 5, name: 'Core Ultra 5 125H', note: 'For coursework and office work', price: 0, stock: 8 },
+        { id: 'i7', brand: 'intel', tier: 7, name: 'Core Ultra 7 155H', note: 'For programming and photo editing', price: 24000, stock: 5 },
+        { id: 'i7x', brand: 'intel', tier: 9, name: 'Core Ultra 7 165H', note: 'For video, 3D and virtual machines', price: 48000, stock: 2 }
       ]
     },
     ram: {
-      label: 'Memory (RAM)', ref: 'M1',
+      label: 'Memory (RAM)',
       choices: [
         { id: '8', name: '8 GB', price: 0 },
         { id: '16', name: '16 GB', price: 9500 },
@@ -25,7 +30,7 @@ Unda.catalogue = {
       ]
     },
     ssd: {
-      label: 'Storage', ref: 'D1',
+      label: 'Storage',
       choices: [
         { id: '256', name: '256 GB', price: 0 },
         { id: '512', name: '512 GB', price: 6500 },

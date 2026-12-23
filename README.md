@@ -12,8 +12,8 @@ A practice online checkout for one configurable laptop, the Framework Laptop 13.
 
 To run the site locally, open `index.html`, or run `python -m http.server` in this folder and visit http://localhost:8000.
 
-All prices are in KES and include VAT at 16%. No card numbers or M-Pesa PINs are ever requested. This shop is not connected to Framework or AMD.
+All prices are in KES and include VAT at 16%. No card numbers or M-Pesa PINs are ever requested. This shop is not connected to Framework, AMD or Intel.
 
 ## Credits
 
-Photos from Wikimedia Commons. `outside.webp` is adapted from a photo by VectorVoyager and `lid.webp` is by Thcipriani, both CC BY-SA 4.0. `inside.webp` is adapted from a photo by Ogidya and `cards.webp` is by Hdevine825, both CC BY 4.0. Links and changes are listed on the product page. The Archivo font is under the SIL Open Font License (see `fonts/LICENSE.txt`).
+Photos from Wikimedia Commons. `outside.webp` is adapted from a photo by VectorVoyager and `lid.webp` is by Thcipriani, both CC BY-SA 4.0. `inside.webp` is adapted from a photo by Ogidya and `cards.webp` is by Hdevine825, both CC BY 4.0. Links and changes are listed on the product page. `part-ram.webp` is adapted from a photo by D-Kuru and `part-ssd.webp` from a photo by Jacek Halicki, both CC BY-SA 4.0. `part-chip.webp` is our own 3D render. The AMD and Intel marks come from Simple Icons and belong to their owners. The Archivo font is under the SIL Open Font License (see `fonts/LICENSE.txt`).

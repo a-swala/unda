@@ -44,7 +44,7 @@
     const el = $('#toast'); el.textContent = t; el.hidden = false; say(t);
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 3000);
   }
-  const route = () => { const [name, id] = location.hash.replace(/^#\/?/, '').split('/'); return { name: name || 'build', id: id && decodeURIComponent(id) }; };
+  const route = () => { const [name, id] = location.hash.replace(/^#\/?/, '').split('/'); let ref = id; try { ref = id && decodeURIComponent(id); } catch { /* a damaged link: use it as it is */ } return { name: name || 'build', id: ref }; };
   const go = name => { location.hash = '#/' + (name === 'build' ? '' : name); };
 
   /* ---------- Shared pieces ---------- */
@@ -237,7 +237,7 @@
     return `<article class="receipt"><header><h1 tabindex="-1">Order confirmed</h1><p class="lead">Thank you, ${esc(o.customer[0][1].split(/\s+/)[0])}. ${esc(o.next)}</p>
         <dl class="refs">${row('Order number', `<strong>${esc(o.ref)}</strong>`)}${row('Status', `<strong>${esc(o.status)}</strong>`)}${row('Placed', esc(o.placed))}</dl></header>
       <div class="r-grid">${block('Your details', o.customer)}${block('Delivery', o.delivery)}</div>${block('Payment', o.payment)}
-      <section class="block"><div class="block-h"><h2>Laptops</h2></div>${o.lines.map(l => `<div class="sumline"><p class="sumname">${l.qty} × Framework Laptop 13 <span class="soft">${esc(l.text)}</span></p><dl class="rows">${row('Base price', kes(l.base))}${row('Parts and warranty', '+' + kes(l.extra))}${row('Laptops total', kes((l.base + l.extra) * l.qty))}</dl></div>`).join('')}
+      <section class="block"><div class="block-h"><h2>Laptops</h2></div>${o.lines.map(l => `<div class="sumline"><p class="sumname">${esc(l.qty)} × Framework Laptop 13 <span class="soft">${esc(l.text)}</span></p><dl class="rows">${row('Base price', kes(l.base))}${row('Parts and warranty', '+' + kes(l.extra))}${row('Laptops total', kes((l.base + l.extra) * l.qty))}</dl></div>`).join('')}
         <dl class="rows money">${row('Subtotal', kes(o.t.subtotal))}${row('Discount' + (o.t.code ? ` <span class="soft">${esc(o.t.code)}</span>` : ''), (o.t.discount ? '-' : '') + kes(o.t.discount))}${row('Delivery', kes(o.t.delivery))}${row(o.due ? 'Total to pay' : 'Total paid', kes(o.t.total), 'total')}${row('VAT at 16%, already in the total', kes(o.t.vat), 'soft')}</dl></section>
       <div class="actions noprint"><a class="btn quiet" href="#/">Build another laptop</a><span class="pair"><button type="button" class="btn quiet" data-act="print">${icon('print')}Print</button><button type="button" class="btn main" data-act="download" data-id="${esc(o.ref)}">${icon('download')}Download PDF</button></span></div></article>`;
   }
@@ -262,7 +262,7 @@
     const key = name + '/' + (id || ''), moved = key !== lastRoute;
     if (moved) { errors = {}; promoNote = null; configNote = ''; }
     const views = { build, cart, delivery, payment, review, order: () => confirmation(id) };
-    const known = views[name] ? name : 'build';
+    const known = Object.hasOwn(views, name) ? name : 'build';
     const active = document.activeElement?.id;
     header();
     $('#main').innerHTML = views[known]();
@@ -309,23 +309,56 @@
       t: { subtotal: t.subtotal, discount: t.discount, code: t.promo?.ok ? t.promo.code : '', delivery: t.delivery, vat: t.vat, total: t.total }
     };
   }
-  function finish(order) {
+  /* A real payment is written down before the prompt is sent and removed once it is settled, so money
+     taken after a refresh or after "Stop waiting" still ends up as an order. */
+  function dropPending(ref) { const s = st(); s.pending = s.pending.filter(p => p.order.ref !== ref); S.save(); }
+  const sameItems = (order, cart) => JSON.stringify(order.lines.map(l => [l.qty, l.text])) === JSON.stringify(cart.map(l => [l.qty, configText(l.config)]));
+
+  /* Saves the order. Returns the processor that ran out, or '' when it was saved. */
+  function record(order, late) {
     S.reload();                                                 // another tab may have bought stock meanwhile
+    dropPending(order.ref);
+    if (st().orders.some(o => o.ref === order.ref)) return '';  // another tab saved it first
     const need = {}; order.lines.forEach(l => { need[l.cpu] = (need[l.cpu] || 0) + l.qty; });
     const short = Object.keys(need).find(cpu => need[cpu] > R.stockLeft(cpu, st().sold));
-    if (short) { flash = `Sorry, ${R.choice('cpu', short).name} stock ran out before your order went through. ${order.real ? 'Your small M-Pesa test payment did go through.' : 'You have not been charged.'}`; closePay(); go('cart'); return; }
+    if (short && !order.real) return short;
+    if (short) { order.status = 'Paid, waiting for stock'; order.next = `${R.choice('cpu', short).name} sold out while you were paying. Your payment and order are saved.`; }
+    order.at = Date.now();
     order.placed = new Date().toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Africa/Nairobi' });
     const s = st();
     Object.keys(need).forEach(cpu => { s.sold[cpu] = (s.sold[cpu] || 0) + need[cpu]; });
-    s.orders.push(order); s.cart = []; s.promoCode = ''; s.deliveryDone = s.paymentDone = false; s.qty = 1;
+    s.orders.push(order);
+    if (late && !sameItems(order, s.cart)) { S.save(); return ''; }   // they have moved on to another order
+    s.cart = []; s.promoCode = ''; s.deliveryDone = s.paymentDone = false; s.qty = 1;
+    s.form = S.blankForm();                                     // the next person on this computer should not see it
     if (!R.stockLeft(s.config.cpu, s.sold)) s.config = R.settle({ ...s.config, cpu: C.options.cpu.choices.find(c => R.stockLeft(c.id, s.sold))?.id || s.config.cpu }).config;
     s.payment = { type: '', phone: '', card: '', onArrival: 'cash', mpesaMode: s.payment.mpesaMode };
-    S.save(); closePay(); go('order/' + order.ref);
+    S.save(); return '';
+  }
+  function finish(order) {
+    const short = record(order);
+    if (short) flash = `Sorry, ${R.choice('cpu', short).name} stock ran out before your order went through. You have not been charged.`;
+    closePay(); go(short ? 'cart' : 'order/' + order.ref);
+  }
+
+  /* Asks about payments that were left unanswered, on opening the site and for a while after someone stops waiting. */
+  let lateTimer;
+  function checkLater(ms) { clearTimeout(lateTimer); if (server && st().pending.length) lateTimer = setTimeout(settlePending, ms); }
+  async function settlePending() {
+    if (busy) return checkLater(15000);
+    for (const p of [...st().pending]) {
+      const age = Date.now() - p.at; let r = { state: 'pending' };
+      try { r = await ask('/status?ref=' + encodeURIComponent(p.order.ref)); } catch (e) { if (e.status === 404 && age > 120000) r = { state: 'failed' }; }
+      if (busy) return checkLater(15000);
+      if (r.state === 'paid') { record(p.order, true); if (!st().cart.length) go('order/' + p.order.ref); toast(`M-Pesa confirmed your payment for order ${p.order.ref}`); }
+      else if (r.state === 'failed' || age > 864e5) dropPending(p.order.ref);
+    }
+    if (st().pending.some(p => Date.now() - p.at < 600000)) checkLater(15000);
   }
 
   /* ---------- Simulated payment ---------- */
   let timer, order, attempt = 0;
-  function closePay() { attempt++; clearInterval(timer); clearTimeout(timer); busy = false; const d = $('#pay'); if (d.open) d.close(); }
+  function closePay() { attempt++; clearInterval(timer); clearTimeout(timer); busy = false; checkLater(5000); const d = $('#pay'); if (d.open) d.close(); }
   function payView(html, focus) { const d = $('#pay'); d.innerHTML = html; if (!d.open) d.showModal(); $(focus || 'h2', d)?.focus(); }
   function place() {
     if (busy) return; busy = true;
@@ -352,25 +385,27 @@
   /* The real thing: our server asks M-Pesa to prompt the phone, then we keep asking whether it was paid. */
   async function ask(path, body) {
     const r = await fetch(Unda.mpesaServer.replace(/\/$/, '') + path, body && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-    const data = await r.json(); if (!r.ok) throw Object.assign(new Error(data.error), { known: true }); return data;
+    const data = await r.json(); if (!r.ok) throw Object.assign(new Error(data.error), { known: true, status: r.status }); return data;
   }
   async function startRealPay() {
     const mine = ++attempt, phone = R.phone(st().payment.phone);
     payView(`<h2 id="pay-title" tabindex="-1">Sending the request</h2><p>Keep your phone unlocked and nearby.</p><div class="waiting" hidden></div>`);
-    try { const { id } = await ask('/pay', { phone, ref: order.ref }); if (mine === attempt) waitForPhone(id, mine, phone); }
-    catch (e) { if (mine === attempt) failPay(e.known ? esc(e.message) : "We couldn't reach the payment server. If a prompt still appears on your phone, decline it."); }
+    const first = !st().pending.some(p => p.order.ref === order.ref);
+    if (first) { st().pending.push({ order, at: Date.now() }); S.save(); }
+    try { await ask('/pay', { phone, ref: order.ref }); if (mine === attempt) waitForPhone(mine, phone); }
+    catch (e) { if (first && [400, 403, 429].includes(e.status)) dropPending(order.ref); if (mine === attempt) failPay(e.known ? esc(e.message) : "We couldn't reach the payment server. If a prompt still appears on your phone, decline it."); }
   }
-  function waitForPhone(id, mine, phone) {
+  function waitForPhone(mine, phone) {
     let tries = 0;
     payView(`<h2 id="pay-title" tabindex="-1">Check your phone</h2><p>We sent an M-Pesa request for <strong>${kes(server.amount)}</strong> to ${R.phoneText(phone)}. Enter your PIN on your phone to approve it. This page updates by itself.</p><p class="hint waiting">Waiting for M-Pesa</p><div class="stackbtn"><button type="button" class="btn quiet" data-act="stop-waiting">Stop waiting</button></div>`);
     const check = async () => {
-      let r = { state: 'pending' }; try { r = await ask('/status?id=' + encodeURIComponent(id)); } catch { /* a missed check is fine, try again */ }
+      let r = { state: 'pending' }; try { r = await ask('/status?ref=' + encodeURIComponent(order.ref)); } catch { /* a missed check is fine, try again */ }
       if (mine !== attempt) return;
       if (r.state === 'paid') return finish(order);
-      if (r.state === 'failed') return failPay(esc(r.message) + ' Nothing was charged.');
+      if (r.state === 'failed') { dropPending(order.ref); return failPay(esc(r.message || 'M-Pesa did not complete the payment.') + ' Nothing was charged.'); }
       if (++tries < 18) { timer = setTimeout(check, 4000); return; }
       payView(`<h2 id="pay-title" tabindex="-1">We haven't heard from M-Pesa</h2><p>If you approved the request, check again before you retry, so you don't pay twice.</p><div class="waiting" hidden></div><div class="stackbtn"><button type="button" class="btn main" data-act="check-again">Check again</button><button type="button" class="btn quiet" data-act="other-pay">Change payment method</button></div>`);
-      actions['check-again'] = () => waitForPhone(id, mine, phone);
+      actions['check-again'] = () => waitForPhone(mine, phone);
     };
     timer = setTimeout(check, 4000);
   }
@@ -381,7 +416,7 @@
   $('#pay').addEventListener('cancel', e => { e.preventDefault(); if ($('.phone', e.target)) failPay('You closed the request before approving it. Nothing was charged.'); else if ($('[data-act="retry"]', e.target)) closePay(); });
 
   // Browsers can close a dialog on a second Escape without asking. Stop the payment if that happens.
-  $('#pay').addEventListener('close', () => { if (busy) { const real = order.real; closePay(); toast(real ? 'Stopped waiting. Decline the prompt if it is still on your phone.' : 'Payment cancelled. Nothing was charged.'); } });
+  $('#pay').addEventListener('close', () => { if (busy) { const real = order.real; closePay(); toast(real ? 'Stopped waiting. If you approve the prompt, your order will still be saved.' : 'Payment cancelled. Nothing was charged.'); } });
 
   function guide() {
     $('#guide').innerHTML = `<h2 id="guide-title" tabindex="-1">Testing guide</h2><h3>Promo codes</h3><dl class="rows left">${Object.entries(C.promos).map(([k, p]) => row(k, p.text + (p.ends ? '. Expired, so it shows an error' : ''))).join('')}</dl>
@@ -398,7 +433,7 @@
       title: 'Order confirmation', subtitle: `${o.ref}  |  ${o.placed}`,
       sections: [{ title: 'Order', rows: [['Order number', o.ref], ['Status', o.status]] }, { title: 'Your details', rows: o.customer }, { title: 'Delivery', rows: o.delivery }, { title: 'Payment', rows: o.payment },
         { title: 'Laptops', rows: o.lines.flatMap(l => [[`${l.qty} x Framework Laptop 13: ${l.text}`, kes((l.base + l.extra) * l.qty), 1], [`Each: base price ${kes(l.base)}, parts and warranty ${kes(l.extra)}`, '', 1]]) }, { title: 'Amount', rows: money }],
-      footer: 'Unda is a simulated shop made for a university e-commerce assignment. This is not a tax receipt.'
+      footer: 'Unda is a simulated shop made for a university e-commerce assignment. This is not a tax receipt or proof of payment.'
     });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `Unda order ${o.ref}.pdf`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Order confirmation downloaded');
@@ -419,10 +454,11 @@
     remove(b) { const s = st(); s.cart = s.cart.filter(l => R.configKey(l.config) !== b.dataset.id); if (!s.cart.length) s.promoCode = ''; S.save(); draw(); $('#main h1').focus(); toast('Laptop removed from your cart'); },
     'to-delivery'() { $('#toast').hidden = true; go('delivery'); },
     'promo-remove'() { st().promoCode = ''; promoNote = null; S.save(); draw(); $('#promo')?.focus(); sayTotal(); },
-    place, retry: startPay, 'stop-waiting'() { closePay(); toast('Stopped waiting. Decline the prompt if it is still on your phone.'); }, 'other-pay'() { closePay(); go('payment'); },
+    place, retry: startPay, 'stop-waiting'() { closePay(); toast('Stopped waiting. If you approve the prompt, your order will still be saved.'); }, 'other-pay'() { closePay(); go('payment'); },
     mpesa(b) { const r = b.dataset.r; if (r === 'ok') { clearInterval(timer); finish(order); } else failPay(r === 'decline' ? 'You declined the request on your phone. Nothing was charged.' : 'Your M-Pesa balance is too low for this payment. Nothing was charged.'); },
     print() { window.print(); }, download(b) { download(b.dataset.id); }, guide,
     'guide-close'() { $('#guide').close(); },
+    forget() { S.forget(); errors = {}; if (['build', 'cart'].includes(route().name)) draw(); else go('build'); toast('Your details and orders were removed from this browser'); },
     reset() { S.reset(); $('#guide').close(); view = 'outside'; part = ''; lastRoute = ''; if (route().name === 'build') draw(); else go('build'); toast('Everything is back to the start'); }
   };
   document.addEventListener('click', e => {
@@ -499,5 +535,5 @@
   window.addEventListener('hashchange', () => { closePay(); draw(); });
   window.addEventListener('storage', () => { if (busy) return; S.reload(); draw(); });
   draw();
-  if (Unda.mpesaServer) ask('/info').then(i => { server = i; if (['payment', 'review'].includes(route().name) && !busy) draw(); }).catch(() => { /* server down: the simulated phone still works */ });
+  if (Unda.mpesaServer) ask('/info').then(i => { server = i; checkLater(0); if (['payment', 'review'].includes(route().name) && !busy) draw(); }).catch(() => { /* server down: the simulated phone still works */ });
 })();

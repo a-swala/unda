@@ -14,6 +14,17 @@ SHORTCODE = "174379"     # Safaricom's shared test Paybill
 # Secrets are never written here. Add them with "npx wrangler secret put NAME":
 #   daraja:  DARAJA_KEY, DARAJA_SECRET, DARAJA_PASSKEY
 #   payhero: PAYHERO_USER, PAYHERO_PASS
+#   both:    ALLOWED_PHONES, the test numbers that may get real prompts, for example 0712345678,0110000000
+#            No number gets a prompt until this is set.
+
+# Remembers which payment belongs to which order.
+[[durable_objects.bindings]]
+name = "LEDGER"
+class_name = "Ledger"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Ledger"]
 
 [[ratelimits]]
 name = "PHONE_LIMIT"
@@ -24,3 +35,8 @@ simple = { limit = 2, period = 60 }
 name = "IP_LIMIT"
 namespace_id = "1402"
 simple = { limit = 6, period = 60 }
+
+[[ratelimits]]
+name = "STATUS_LIMIT"
+namespace_id = "1403"
+simple = { limit = 60, period = 60 }

@@ -10,6 +10,18 @@ A practice online checkout for one configurable laptop, the Framework Laptop 13.
 - `js/config.js` holds the address of the M-Pesa server
 - `server/` is the small Cloudflare Worker that sends real M-Pesa prompts and keeps the secret keys
 
+The browser keeps the cart and orders, so an order page or PDF is not proof of payment. Names and addresses are cleared from the form after each order, and orders are deleted after 30 days.
+
+## Turning on real M-Pesa prompts
+
+1. In `server/`, add the keys listed in `wrangler.toml` with `npx wrangler secret put NAME`. Include `ALLOWED_PHONES`, because only those numbers can get a prompt.
+2. Run `npx wrangler deploy`.
+3. Put the address it prints in `js/config.js`, and after `connect-src 'self'` in `index.html`.
+
+For a public shop, replace the phone list with a bot check such as Cloudflare Turnstile, and work out prices and save orders on the server.
+
+## Running it locally
+
 To run the site locally, open `index.html`, or run `python -m http.server` in this folder and visit http://localhost:8000.
 
 All prices are in KES and include VAT at 16%. No card numbers or M-Pesa PINs are ever requested. This shop is not connected to Framework, AMD or Intel.

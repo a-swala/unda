@@ -1,0 +1,26 @@
+name = "unda-mpesa"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+SITE_ORIGIN = "https://a-swala.github.io"
+PROVIDER = "daraja"      # "daraja" or "payhero"
+MODE = "sandbox"         # "sandbox" or "live", used by daraja only
+AMOUNT = "1"             # KES taken from the phone for each order
+SHORTCODE = "174379"     # Safaricom's shared test Paybill
+# TILL = ""              # your Till number, when live
+# CHANNEL_ID = ""        # PayHero payment channel
+
+# Secrets are never written here. Add them with "npx wrangler secret put NAME":
+#   daraja:  DARAJA_KEY, DARAJA_SECRET, DARAJA_PASSKEY
+#   payhero: PAYHERO_USER, PAYHERO_PASS
+
+[[ratelimits]]
+name = "PHONE_LIMIT"
+namespace_id = "1401"
+simple = { limit = 2, period = 60 }
+
+[[ratelimits]]
+name = "IP_LIMIT"
+namespace_id = "1402"
+simple = { limit = 6, period = 60 }

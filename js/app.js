@@ -229,10 +229,31 @@
       <div class="actions"><a class="btn quiet" href="#/payment">${icon('back')}Back to payment</a><button type="button" class="btn main" id="place" data-act="place">${realPay() ? 'Send M-Pesa prompt' : online ? `Pay ${kes(t.total)}` : `Place order, ${kes(t.total)}`}</button></div>`);
   }
 
+  /* ---------- Leaving the order page on a shared computer ---------- */
+  const STAY = 50000, AFTER_PRINT = 30000;   // milliseconds
+  const orderHere = () => { const { name, id } = route(); return name === 'order' ? st().orders.find(o => o.ref === id) : null; };
+  const secondsLeft = o => Math.max(0, Math.ceil((o.until - Date.now()) / 1000));
+  const leaveText = o => { const n = secondsLeft(o); return `${n} second${n === 1 ? '' : 's'}`; };
+  function leave() {
+    const o = orderHere(); if (!o) return;
+    S.endVisit(o.ref); $('#guide').close(); view = 'outside'; part = '';
+    location.replace('#/');                                     // replaces the order in the Back button's history
+    toast('Order finished. Your details were removed from this browser');
+  }
+  // The end time is saved with the order, so a refresh or a closed tab doesn't restart or skip the clock.
+  function watchOrder() {
+    const o = orderHere(), now = Date.now();
+    if (o && o.until <= now) return leave();
+    if (o && $('#leave-in')) { $('#leave-in').textContent = leaveText(o); if (secondsLeft(o) === 15) say('This page closes in 15 seconds. Choose I need more time to stay'); }
+    if (st().orders.some(x => x.until <= now)) { const s = st(); s.orders = s.orders.filter(x => !(x.until <= now)); S.save(); }
+  }
+
   function confirmation(id) {
     const o = st().orders.find(x => x.ref === id);
-    if (!o) return `<div class="empty"><h1 tabindex="-1">We can't find that order</h1><p>Orders are kept in the browser they were placed in</p><a class="btn main" href="#/">Build a laptop</a></div>`;
+    if (o && !o.until) { o.until = Date.now() + STAY; S.save(); }
+    if (!o) return `<div class="empty"><h1 tabindex="-1">We can't find that order</h1><p>For privacy, an order is removed from this browser shortly after it is placed, and it can't be opened anywhere else</p><a class="btn main" href="#/">Build a laptop</a></div>`;
     return `<article class="receipt"><header><h1 tabindex="-1">Order confirmed</h1><p class="lead">Thank you, ${esc(o.customer[0][1].split(/\s+/)[0])}. ${esc(o.next)}</p>
+        <div class="leave noprint"><p>To protect your details on a shared computer, this page closes in <strong id="leave-in">${leaveText(o)}</strong>. Print or download your order first if you need a copy.</p><span class="pair"><button type="button" class="btn quiet" data-act="more-time">I need more time</button><button type="button" class="btn quiet" data-act="leave">Finish now</button></span></div>
         <dl class="refs">${row('Order number', `<strong>${esc(o.ref)}</strong>`)}${row('Status', `<strong>${esc(o.status)}</strong>`)}${row('Placed', esc(o.placed))}</dl></header>
       <div class="r-grid">${block('Your details', o.customer)}${block('Delivery', o.delivery)}</div>${block('Payment', o.payment)}
       <section class="block"><div class="block-h"><h2>Laptops</h2></div>${o.lines.map(l => `<div class="sumline"><p class="sumname">${esc(l.qty)} × Framework Laptop 13 <span class="soft">${esc(l.text)}</span></p><dl class="rows">${row('Base price', kes(l.base))}${row('Parts and warranty', '+' + kes(l.extra))}${row('Laptops total', kes((l.base + l.extra) * l.qty))}</dl></div>`).join('')}
@@ -462,6 +483,7 @@
     place, retry: startPay, 'stop-waiting'() { closePay(); toast('Stopped waiting. If you approve the prompt, your order will still be saved.'); }, 'other-pay'() { closePay(); go('payment'); },
     mpesa(b) { const r = b.dataset.r; if (r === 'ok') { clearInterval(timer); finish(order); } else failPay(r === 'decline' ? 'You declined the request on your phone. Nothing was charged.' : 'Your M-Pesa balance is too low for this payment. Nothing was charged.'); },
     print() { window.print(); }, download(b) { download(b.dataset.id); }, guide, credits,
+    'more-time'() { const o = orderHere(); if (!o) return; o.until = Date.now() + STAY; S.save(); watchOrder(); say('You have 50 more seconds'); }, leave,
     'guide-close'() { $('#guide').close(); },
     forget() { S.forget(); errors = {}; if (['build', 'cart'].includes(route().name)) draw(); else go('build'); toast('Your details and orders were removed from this browser'); },
     reset() { S.reset(); $('#guide').close(); view = 'outside'; part = ''; lastRoute = ''; if (route().name === 'build') draw(); else go('build'); toast('Everything is back to the start'); }
@@ -537,6 +559,12 @@
     }
   });
 
+  setInterval(watchOrder, 1000);
+  document.addEventListener('visibilitychange', watchOrder);
+  // The clock waits while the print window is open, then leaves time to check the printout.
+  let untilBeforePrint = 0;
+  window.addEventListener('beforeprint', () => { const o = orderHere(); if (o) { untilBeforePrint = o.until; o.until = Date.now() + 300000; S.save(); } });
+  window.addEventListener('afterprint', () => { const o = orderHere(); if (o) { o.until = Math.max(untilBeforePrint, Date.now() + AFTER_PRINT); S.save(); watchOrder(); } });
   window.addEventListener('hashchange', () => { closePay(); draw(); });
   window.addEventListener('storage', () => { if (busy) return; S.reload(); draw(); });
   draw();

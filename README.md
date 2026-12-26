@@ -10,7 +10,7 @@ A practice online checkout for one configurable laptop, the Framework Laptop 13.
 - `js/config.js` holds the address of the M-Pesa server
 - `server/` is the small Cloudflare Worker that sends real M-Pesa prompts and keeps the secret keys
 
-The browser keeps the cart and orders, so an order page or PDF is not proof of payment. Names and addresses are cleared from the form after each order, and orders are deleted after 30 days.
+The browser keeps the cart and orders, so an order page or PDF is not proof of payment. Names and addresses are cleared from the form after each order. The order page closes after 50 seconds, unless the customer asks for more time, and the order is then deleted from the browser. Any order that was never opened is deleted after 30 days.
 
 ## Turning on real M-Pesa prompts
 

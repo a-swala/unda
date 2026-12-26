@@ -253,6 +253,10 @@ input:focus-visible, select:focus-visible { outline-offset: 0; }
 .receipt { max-width: 880px; margin: 0 auto; padding: 48px 32px 80px; }
 .receipt header { margin-bottom: 32px; }
 .receipt h1 { font-size: 40px; line-height: 48px; margin-bottom: 8px; }
+.leave { display: flex; justify-content: space-between; align-items: center; gap: 12px 24px; margin-top: 24px; padding: 16px 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.leave p { max-width: 52ch; }
+.leave strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.leave .pair { flex: none; }
 .refs { display: flex; flex-wrap: wrap; gap: 16px 48px; margin-top: 24px; padding: 20px 24px; border-radius: 14px; background: var(--stage); }
 .refs dt { color: var(--second); font-size: 14px; }
 .refs dd { font-size: 18px; line-height: 28px; }
@@ -274,7 +278,7 @@ dialog .notice { margin: 12px 0; }
 .bar { height: 4px; margin: 24px 0 8px; border-radius: 2px; background: var(--raised); overflow: hidden; }
 .bar span { display: block; height: 100%; background: var(--accent); transform-origin: left; animation: fill 1.8s linear both; }
 @keyframes fill { from { transform: scaleX(0); } }
-.toast { position: fixed; z-index: 20; left: 50%; bottom: 24px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); padding: 12px 20px; border-radius: 10px; background: var(--text); color: #fff; transition: opacity 220ms var(--ease), transform 220ms var(--ease); }
+.toast { pointer-events: none; position: fixed; z-index: 20; left: 50%; bottom: 24px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); padding: 12px 20px; border-radius: 10px; background: var(--text); color: #fff; transition: opacity 220ms var(--ease), transform 220ms var(--ease); }
 @starting-style { .toast { opacity: 0; transform: translate(-50%, 8px); } }
 .foot-links { display: flex; flex-wrap: wrap; gap: 4px 24px; }
 .foot { display: flex; justify-content: space-between; align-items: center; gap: 8px 32px; padding: 16px 32px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; line-height: 20px; }
@@ -327,6 +331,7 @@ dialog .notice { margin: 12px 0; }
   .pair { flex-direction: column; }
   .payextra { margin-left: 8px; }
   .receipt { padding: 32px 16px 48px; }
+  .leave { flex-direction: column; align-items: stretch; padding: 16px; }
   .receipt h1 { font-size: 32px; line-height: 40px; }
   .foot { padding: 16px; flex-direction: column; align-items: flex-start; }
 }

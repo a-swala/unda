@@ -23,7 +23,7 @@
       const out = { ...base, ...s, form: { ...base.form, ...s.form }, payment: { ...base.payment, ...s.payment } };
       if (!validConfig(out.config)) out.config = base.config;
       out.cart = (Array.isArray(out.cart) ? out.cart : []).filter(l => l && validConfig(l.config) && Number.isInteger(l.qty) && l.qty > 0);
-      out.orders = (Array.isArray(out.orders) ? out.orders : []).filter(o => o && typeof o === 'object').map(o => ({ ...o, at: o.at || Date.now() })).filter(o => Date.now() - o.at < KEEP_ORDERS);
+      out.orders = (Array.isArray(out.orders) ? out.orders : []).filter(o => o && typeof o === 'object').map(o => ({ ...o, at: o.at || Date.now() })).filter(o => Date.now() - o.at < KEEP_ORDERS && !(o.until <= Date.now()));
       out.pending = (Array.isArray(out.pending) ? out.pending : []).filter(p => p && p.order && p.order.ref);
       out.sold = out.sold && typeof out.sold === 'object' ? out.sold : {};
       if (!Number.isInteger(out.qty) || out.qty < 1) out.qty = 1;
@@ -37,9 +37,16 @@
     reload() { store.state = read(); },
     /* Removes everything personal, but keeps the cart. */
     forget() { Object.assign(store.state, { form: blankForm(), payment: blankPayment(), orders: [], pending: [], deliveryDone: false, paymentDone: false }); store.save(); },
+    /* Ends one customer's visit: their order, details and choices go. Stock already sold, the cart and unanswered real payments stay. */
+    endVisit(ref) {
+      const s = store.state, base = fresh();
+      s.orders = s.orders.filter(o => o.ref !== ref && !o.until);
+      Object.assign(s, { config: base.config, qty: 1, form: base.form, payment: base.payment, deliveryDone: false, paymentDone: false }); store.save();
+    },
     blankForm,
     reset() { store.state = fresh(); store.save(); }
   };
-  if (store.state.orders.length) store.save();   // drops expired orders from the browser too
+  // Write the cleaned copy back straight away, so expired orders leave the browser's storage and not just the page.
+  try { if (localStorage.getItem(KEY)) store.save(); } catch { /* storage is turned off */ }
   Unda.store = store;
 })();

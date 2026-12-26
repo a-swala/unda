@@ -276,6 +276,7 @@ dialog .notice { margin: 12px 0; }
 @keyframes fill { from { transform: scaleX(0); } }
 .toast { position: fixed; z-index: 20; left: 50%; bottom: 24px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); padding: 12px 20px; border-radius: 10px; background: var(--text); color: #fff; transition: opacity 220ms var(--ease), transform 220ms var(--ease); }
 @starting-style { .toast { opacity: 0; transform: translate(-50%, 8px); } }
+.foot-links { display: flex; flex-wrap: wrap; gap: 4px 24px; }
 .foot { display: flex; justify-content: space-between; align-items: center; gap: 8px 32px; padding: 16px 32px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; line-height: 20px; }
 .foot .link { flex: none; }
 

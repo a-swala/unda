@@ -230,7 +230,7 @@
   }
 
   /* ---------- Leaving the order page on a shared computer ---------- */
-  const STAY = 50000, AFTER_PRINT = 30000;   // milliseconds
+  const STAY = 50000, AFTER_PRINT = 60000;   // milliseconds
   const orderHere = () => { const { name, id } = route(); return name === 'order' ? st().orders.find(o => o.ref === id) : null; };
   const secondsLeft = o => Math.max(0, Math.ceil((o.until - Date.now()) / 1000));
   function leave() {
@@ -469,7 +469,7 @@
       footer: 'Unda is a simulated shop made for a university e-commerce assignment. This is not a tax receipt or proof of payment.'
     });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `Unda order ${o.ref}.pdf`; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Order confirmation downloaded');
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast('Order confirmation downloaded');
   }
 
   /* ---------- Events ---------- */

@@ -23,6 +23,8 @@ ul, ol { padding: 0; list-style: none; }
 fieldset { border: 0; padding: 0; min-width: 0; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Headings only take focus so screen readers announce the new page. Safari would draw a box around them. */
+[tabindex="-1"]:focus-visible { outline: none; }
 .ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .skip { position: fixed; left: 16px; top: -60px; z-index: 30; background: var(--card); padding: 12px 16px; border-radius: 8px; }
@@ -229,6 +231,8 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 .f-name { grid-column: 1 / -1; }
 .field label, .promo label { display: block; font-weight: 500; }
 input:not([type=radio]), select { width: 100%; height: 48px; padding: 0 12px; font-size: 16px; background: var(--card); border: 1px solid var(--control); border-radius: 10px; }
+/* Safari draws its own grey menu, so the arrow is ours in every browser. */
+select { -webkit-appearance: none; appearance: none; padding-right: 40px; text-overflow: ellipsis; background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%23555861' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 7 4.5 4.5L13.5 7'/%3E%3C/svg%3E") no-repeat right 12px center; }
 .field input, .field select { margin-top: 8px; }
 .field .hint { margin-top: 8px; }
 .tel { display: flex; align-items: center; margin-top: 8px; height: 48px; background: var(--card); border: 1px solid var(--control); border-radius: 10px; }
@@ -298,6 +302,7 @@ dialog .notice { margin: 12px 0; }
   .about { padding: 64px 32px; gap: 40px; }
 }
 @media (max-width: 640px) {
+  html { scroll-padding-bottom: 156px; }   /* the price bar is taller here */
   .top { padding: 0 16px; gap: 12px; }
   .cartword { display: none; }
   .steps ol { gap: 0; }

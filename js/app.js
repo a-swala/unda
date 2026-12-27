@@ -233,27 +233,26 @@
   const STAY = 50000, AFTER_PRINT = 30000;   // milliseconds
   const orderHere = () => { const { name, id } = route(); return name === 'order' ? st().orders.find(o => o.ref === id) : null; };
   const secondsLeft = o => Math.max(0, Math.ceil((o.until - Date.now()) / 1000));
-  const leaveText = o => { const n = secondsLeft(o); return `${n} second${n === 1 ? '' : 's'}`; };
   function leave() {
     const o = orderHere(); if (!o) return;
     S.endVisit(o.ref); $('#guide').close(); view = 'outside'; part = '';
     location.replace('#/');                                     // replaces the order in the Back button's history
-    toast('Order finished. Your details were removed from this browser');
+    toast('All done. Thank you for your order');
   }
   // The end time is saved with the order, so a refresh or a closed tab doesn't restart or skip the clock.
   function watchOrder() {
     const o = orderHere(), now = Date.now();
     if (o && o.until <= now) return leave();
-    if (o && $('#leave-in')) { $('#leave-in').textContent = leaveText(o); if (secondsLeft(o) === 15) say('This page closes in 15 seconds. Choose I need more time to stay'); }
+    if (o && secondsLeft(o) === 15) say('This page is about to close. Choose I need more time to stay');
     if (st().orders.some(x => x.until <= now)) { const s = st(); s.orders = s.orders.filter(x => !(x.until <= now)); S.save(); }
   }
 
   function confirmation(id) {
     const o = st().orders.find(x => x.ref === id);
     if (o && !o.until) { o.until = Date.now() + STAY; S.save(); }
-    if (!o) return `<div class="empty"><h1 tabindex="-1">We can't find that order</h1><p>For privacy, an order is removed from this browser shortly after it is placed, and it can't be opened anywhere else</p><a class="btn main" href="#/">Build a laptop</a></div>`;
+    if (!o) return `<div class="empty"><h1 tabindex="-1">We can't find that order</h1><p>Check the copy you printed or downloaded, or start a new order</p><a class="btn main" href="#/">Build a laptop</a></div>`;
     return `<article class="receipt"><header><h1 tabindex="-1">Order confirmed</h1><p class="lead">Thank you, ${esc(o.customer[0][1].split(/\s+/)[0])}. ${esc(o.next)}</p>
-        <div class="leave noprint"><p>To protect your details on a shared computer, this page closes in <strong id="leave-in">${leaveText(o)}</strong>. Print or download your order first if you need a copy.</p><span class="pair"><button type="button" class="btn quiet" data-act="more-time">I need more time</button><button type="button" class="btn quiet" data-act="leave">Finish now</button></span></div>
+        <div class="leave noprint"><p>Print or download your order if you need a copy. This page will close shortly.</p><span class="pair"><button type="button" class="btn quiet" data-act="more-time">I need more time</button><button type="button" class="btn quiet" data-act="leave">Finish now</button></span></div>
         <dl class="refs">${row('Order number', `<strong>${esc(o.ref)}</strong>`)}${row('Status', `<strong>${esc(o.status)}</strong>`)}${row('Placed', esc(o.placed))}</dl></header>
       <div class="r-grid">${block('Your details', o.customer)}${block('Delivery', o.delivery)}</div>${block('Payment', o.payment)}
       <section class="block"><div class="block-h"><h2>Laptops</h2></div>${o.lines.map(l => `<div class="sumline"><p class="sumname">${esc(l.qty)} × Framework Laptop 13 <span class="soft">${esc(l.text)}</span></p><dl class="rows">${row('Base price', kes(l.base))}${row('Parts and warranty', '+' + kes(l.extra))}${row('Laptops total', kes((l.base + l.extra) * l.qty))}</dl></div>`).join('')}
@@ -398,21 +397,29 @@
     payView(`<h2 id="pay-title" tabindex="-1">Check your phone</h2><p>We sent an M-Pesa request to ${R.phoneText(p.phone)}. It ends in <span id="secs">60</span> seconds.</p>
       <div class="phone"><p class="phone-h">Simulated phone</p><p>Pay <strong>${amount}</strong> to Unda, order ${order.ref}?</p><button type="button" class="btn main" data-act="mpesa" data-r="ok">Approve payment</button><button type="button" class="btn quiet" data-act="mpesa" data-r="decline">Decline</button><button type="button" class="btn quiet" data-act="mpesa" data-r="funds">Pretend the balance is too low</button></div>
       <p class="hint">On a real phone you would enter your PIN here. This page never asks for it.</p>`);
-    timer = setInterval(() => { left--; const e = $('#secs'); if (e) e.textContent = left; if (left <= 0) failPay('The request timed out because nobody answered it. Nothing was charged.'); }, 1000);
+    timer = setInterval(() => { left--; const e = $('#secs'); if (e) e.textContent = left; if (left <= 0) failPay("We didn't get your approval in time. Nothing was charged."); }, 1000);
   }
 
   /* The real thing: our server asks M-Pesa to prompt the phone, then we keep asking whether it was paid. */
   async function ask(path, body) {
     const r = await fetch(Unda.mpesaServer.replace(/\/$/, '') + path, body && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-    const data = await r.json(); if (!r.ok) throw Object.assign(new Error(data.error), { known: true, status: r.status }); return data;
+    const data = await r.json(); if (!r.ok) throw Object.assign(new Error(data.error), { status: r.status }); return data;
   }
+  // Customers see these words, never the server's own. When we can't be sure what happened, we don't say nothing was charged.
+  const PAY_ERRORS = {
+    400: 'Check your M-Pesa number, then try again.',
+    403: "M-Pesa isn't available for this number.",
+    409: 'There is already a request on your phone. Answer it, or wait a minute before you try again.',
+    429: 'Please wait a while before you try again.'
+  };
+  const PAY_UNSURE = "We couldn't complete the payment. If a request appears on your phone, decline it before you try again.";
   async function startRealPay() {
     const mine = ++attempt, phone = R.phone(st().payment.phone);
     payView(`<h2 id="pay-title" tabindex="-1">Sending the request</h2><p>Keep your phone unlocked and nearby.</p><div class="waiting" hidden></div>`);
     const first = !st().pending.some(p => p.order.ref === order.ref);
     if (first) { st().pending.push({ order, at: Date.now() }); S.save(); }
     try { await ask('/pay', { phone, ref: order.ref }); if (mine === attempt) waitForPhone(mine, phone); }
-    catch (e) { if (first && [400, 403, 429].includes(e.status)) dropPending(order.ref); if (mine === attempt) failPay(e.known ? esc(e.message) : "We couldn't reach the payment server. If a prompt still appears on your phone, decline it."); }
+    catch (e) { if (first && [400, 403, 429].includes(e.status)) dropPending(order.ref); if (mine === attempt) failPay(PAY_ERRORS[e.status] || PAY_UNSURE); }
   }
   function waitForPhone(mine, phone) {
     let tries = 0;
@@ -421,7 +428,7 @@
       let r = { state: 'pending' }; try { r = await ask('/status?ref=' + encodeURIComponent(order.ref)); } catch { /* a missed check is fine, try again */ }
       if (mine !== attempt) return;
       if (r.state === 'paid') return finish(order);
-      if (r.state === 'failed') { dropPending(order.ref); return failPay(esc(r.message || 'M-Pesa did not complete the payment.') + ' Nothing was charged.'); }
+      if (r.state === 'failed') { dropPending(order.ref); return failPay("The payment wasn't completed. Nothing was charged."); }
       if (++tries < 18) { timer = setTimeout(check, 4000); return; }
       payView(`<h2 id="pay-title" tabindex="-1">We haven't heard from M-Pesa</h2><p>If you approved the request, check again before you retry, so you don't pay twice.</p><div class="waiting" hidden></div><div class="stackbtn"><button type="button" class="btn main" data-act="check-again">Check again</button><button type="button" class="btn quiet" data-act="other-pay">Change payment method</button></div>`);
       actions['check-again'] = () => waitForPhone(mine, phone);
@@ -432,7 +439,7 @@
     clearInterval(timer); clearTimeout(timer);
     payView(`<h2 id="pay-title" tabindex="-1">Payment didn't go through</h2><div class="notice bad" role="alert">${icon('alert')}<p>${message}</p></div><p>Your order is saved. Try again, or pay another way.</p><div class="stackbtn"><button type="button" class="btn main" data-act="retry">Try again</button><button type="button" class="btn quiet" data-act="other-pay">Change payment method</button></div>`);
   }
-  $('#pay').addEventListener('cancel', e => { e.preventDefault(); if ($('.phone', e.target)) failPay('You closed the request before approving it. Nothing was charged.'); else if ($('[data-act="retry"]', e.target)) closePay(); });
+  $('#pay').addEventListener('cancel', e => { e.preventDefault(); if ($('.phone', e.target)) failPay('The payment was cancelled. Nothing was charged.'); else if ($('[data-act="retry"]', e.target)) closePay(); });
 
   // Browsers can close a dialog on a second Escape without asking. Stop the payment if that happens.
   $('#pay').addEventListener('close', () => { if (busy) { const real = order.real; closePay(); toast(real ? 'Stopped waiting. If you approve the prompt, your order will still be saved.' : 'Payment cancelled. Nothing was charged.'); } });
@@ -481,11 +488,11 @@
     'to-delivery'() { $('#toast').hidden = true; go('delivery'); },
     'promo-remove'() { st().promoCode = ''; promoNote = null; S.save(); draw(); $('#promo')?.focus(); sayTotal(); },
     place, retry: startPay, 'stop-waiting'() { closePay(); toast('Stopped waiting. If you approve the prompt, your order will still be saved.'); }, 'other-pay'() { closePay(); go('payment'); },
-    mpesa(b) { const r = b.dataset.r; if (r === 'ok') { clearInterval(timer); finish(order); } else failPay(r === 'decline' ? 'You declined the request on your phone. Nothing was charged.' : 'Your M-Pesa balance is too low for this payment. Nothing was charged.'); },
+    mpesa(b) { const r = b.dataset.r; if (r === 'ok') { clearInterval(timer); finish(order); } else failPay(r === 'decline' ? 'The payment was cancelled. Nothing was charged.' : "The payment wasn't completed. Nothing was charged."); },
     print() { window.print(); }, download(b) { download(b.dataset.id); }, guide, credits,
-    'more-time'() { const o = orderHere(); if (!o) return; o.until = Date.now() + STAY; S.save(); watchOrder(); say('You have 50 more seconds'); }, leave,
+    'more-time'() { const o = orderHere(); if (!o) return; o.until = Date.now() + STAY; S.save(); watchOrder(); toast('You have more time'); }, leave,
     'guide-close'() { $('#guide').close(); },
-    forget() { S.forget(); errors = {}; if (['build', 'cart'].includes(route().name)) draw(); else go('build'); toast('Your details and orders were removed from this browser'); },
+    forget() { S.forget(); errors = {}; if (['build', 'cart'].includes(route().name)) draw(); else go('build'); toast('Your details have been cleared'); },
     reset() { S.reset(); $('#guide').close(); view = 'outside'; part = ''; lastRoute = ''; if (route().name === 'build') draw(); else go('build'); toast('Everything is back to the start'); }
   };
   document.addEventListener('click', e => {

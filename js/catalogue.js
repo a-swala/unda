@@ -78,8 +78,8 @@ Unda.catalogue = {
   // Practice cards. The shop never asks for a real card number.
   testCards: [
     { id: 'ok', name: 'Test card ending 4242', note: 'Payment goes through', result: 'success' },
-    { id: 'funds', name: 'Test card ending 9995', note: 'Fails, not enough money', result: 'Your bank declined the payment because the card does not have enough money. Nothing was charged.' },
-    { id: 'expired', name: 'Test card ending 0069', note: 'Fails, card expired', result: 'This card has expired. Nothing was charged.' }
+    { id: 'funds', name: 'Test card ending 9995', note: 'Fails, not enough money', result: "This card wasn't accepted. Nothing was charged." },
+    { id: 'expired', name: 'Test card ending 0069', note: 'Fails, card expired', result: "This card wasn't accepted. Nothing was charged." }
   ],
 
   // County: [delivery zone, towns suggested in the form]
